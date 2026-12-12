@@ -549,7 +549,7 @@
   }
 
   /* ================= "NE İSTİYOR?" DÜŞÜNCE BALONU (yazısız, resimli) ================= */
-  var BAL_BUYUK = 1.3, BAL_MINI = 0.45, BAL_KALIS = 4.4, BAL_YENIDEN = 3.8;
+  var BAL_BUYUK = 1.4, BAL_MINI = 0.95, BAL_KALIS = 4.4, BAL_YENIDEN = 3.8;
   var BULUT = [[-64, 10, 44], [-22, -26, 54], [34, -22, 50], [74, 8, 40], [0, 30, 50], [-34, 32, 42], [42, 34, 42]];
   function bulutCiz(ctx, sc) {
     var lw = 3.6 / Math.max(sc, 0.5), i;
@@ -609,18 +609,28 @@
   }
   function balKur(d) {
     var l = [];
-    d.hedefler.forEach(function (o) {
+    d.hedefler.forEach(function (o) {   // mx,my = küçük hâl (hedefin hemen üstünde, hedefe binmeden); bx,by = büyük hâl
       var b = { tip: o.tur, k: o.k || 4, x: o.x, y: o.y };
-      if (o.tur === 'fener') { b.tx = o.x; b.ty = o.y - 125; b.mx = o.x + 100; b.my = o.y - 84; b.bx = o.x - 130; b.by = Math.max(100, b.ty - 170); }
-      else if (o.tur === 'lamba') { b.tx = o.x; b.ty = o.y - 92; b.mx = o.x + 100; b.my = o.y - 76; b.bx = o.x - 45; b.by = b.ty - 170; }
-      else { b.tx = o.x; b.ty = o.y - 92; b.mx = o.x - 104; b.my = o.y - 104; b.bx = o.x; b.by = b.ty - 170; }
+      if (o.tur === 'fener') { b.tx = o.x; b.ty = o.y - 125; b.mx = o.x; b.my = b.ty - 112; b.bx = o.x - 205; b.by = Math.max(100, b.ty - 170); if (d.no === 2) { b.bx = 1090; b.by = 445; b.my = 440; b.sk = 1.12; } }   // 22: ışın y=270'te geçer; balon ışının üstünde kalsın
+      else if (o.tur === 'lamba') { b.tx = o.x; b.ty = o.y - 92; b.mx = o.x; b.my = b.ty - 112; b.bx = o.x - 45; b.by = b.ty - 170; }
+      else { b.tx = o.x; b.ty = o.y - 92; b.mx = o.x; b.my = b.ty - 112; b.bx = o.x; b.by = b.ty - 170; }
       l.push(b);
     });
     d.bal = { s: 0, hedef: 1, bitis: BAL_KALIS, acT: 0, hs: 0, list: l };
   }
+  function gorunurAlan() {   // ekranda görünen sahne dikdörtgeni (dikeyde yan kısımlar kırpılır): balon taşmasın
+    var r = { x0: -1e4, x1: 1e4, y0: -1e4, y1: 1e4 };
+    try {
+      var K = global.OYUN && OYUN.kamera && OYUN.kamera();
+      if (K && K.s > 0 && K.ew > 0) { var m = 18 / K.s; r.x0 = -K.ox / K.s + m; r.x1 = (K.ew - K.ox) / K.s - m; r.y0 = -K.oy / K.s + m; }
+    } catch (e) {}
+    return r;
+  }
   function balKonum(b, o) {
-    var e = ease(b.s), sc = BAL_MINI + (BAL_BUYUK - BAL_MINI) * e;
-    return { e: e, sc: sc, x: o.mx + (o.bx - o.mx) * e, y: o.my + (o.by - o.my) * e };
+    var e = ease(b.s), sc = BAL_MINI + (BAL_BUYUK * (o.sk || 1) - BAL_MINI) * e;
+    var x = o.mx + (o.bx - o.mx) * e, y = o.my + (o.by - o.my) * e, g = gorunurAlan();
+    x = Math.max(g.x0 + 112 * sc, Math.min(g.x1 - 114 * sc, x)); y = Math.max(g.y0 + 82 * sc, y);
+    return { e: e, sc: sc, x: x, y: y };
   }
   function balCiz(ctx, d, t) {
     var b = d.bal; if (!b) return;
@@ -649,7 +659,7 @@
     var b = d.bal; if (!b || d.kazanildi) return false;
     for (var i = 0; i < b.list.length; i++) {
       var o = b.list[i], q = balKonum(b, o);
-      if (q.e > 0.5 ? (Math.abs(x - q.x) < 150 && Math.abs(y - q.y) < 105) : Math.hypot(x - q.x, y - q.y) < 75) return true;
+      if (q.e > 0.5 ? (Math.abs(x - q.x) < 150 && Math.abs(y - q.y) < 105) : Math.hypot(x - q.x, y - q.y) < 105) return true;
       if (Math.hypot(x - o.x, y - (o.ty + 70)) < 86) return true;
     }
     return false;
@@ -898,16 +908,78 @@
     if (n.tur === 'kutu' && d.lamba && !yuvalar(d).some(function (yy) { return Math.hypot(n.x - yy.x, n.y - yy.y) < 3; })) {   // yuvada değilse yere otursun
       n.hy = GY - KUTU - 4; if (Math.abs(n.x - d.lamba.x) < 120) n.x = d.lamba.x + (n.x < d.lamba.x ? -120 : 120);
     }
+    if (n.tur === 'cam') {   // üst üste cam olmasın: yakındaki öteki cam tepsiye geri döner (ışın yolunda tek cam)
+      for (var ci = d.nes.length - 1; ci >= 0; ci--) {
+        var m2 = d.nes[ci];
+        if (m2 !== n && m2.tur === 'cam' && Math.hypot(m2.x - n.x, m2.y - n.y) < 118) {
+          d.nes.splice(ci, 1); if (m2.tepsiden) esitle(d, O);
+          try { O.efekt && O.efekt('pirilti', m2.x, m2.y, { adet: 4, yay: 30 }); O.ses && O.ses('pop', 0.35); } catch (e) {}
+        }
+      }
+    }
     n.dokT = d.t;
     try { O.ses && O.ses('isik', 0.5); O.efekt && O.efekt('pirilti', n.x, n.y, { adet: 5, yay: 40 }); } catch (e) {}
   }
 
+  /* ================= KUMSAL SÜSÜ (arka plan önbelleğine, sahne koordinatında) ================= */
+  function kumsalSusu(g, ust) {   // ust: tepsi varsa tepsinin sahnedeki üst kenarı (süs onun üstünde kalsın)
+    g.save(); g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = KON; g.lineWidth = 3.5;
+    function kule(x, by, w, h, renk) {
+      var k = Math.max(4, w / 5), mw = (w - 2 * k) / 3, i;
+      g.fillStyle = renk; yuvarlak(g, x - w / 2, by - h, w, h, 7); g.fill(); g.stroke();
+      for (i = 0; i < 3; i++) { yuvarlak(g, x - w / 2 + i * (mw + k), by - h - 13, mw, 16, 4); g.fill(); g.stroke(); }
+      g.fillStyle = 'rgba(255,255,255,0.4)'; yuvarlak(g, x - w / 2 + 6, by - h + 8, 7, h * 0.5, 3.5); g.fill();
+      g.fillStyle = '#b9854d'; g.beginPath(); g.moveTo(x - 8, by - h * 0.55); g.lineTo(x - 8, by - h * 0.7); g.quadraticCurveTo(x, by - h * 0.82, x + 8, by - h * 0.7); g.lineTo(x + 8, by - h * 0.55); g.closePath(); g.fill(); g.stroke();
+    }
+    // kum kalesi
+    var cx = 1330, by = Math.min(1050, ust - 22), i;
+    g.save(); g.translate(cx, by); g.scale(0.85, 0.85); g.translate(-cx, -by);
+    g.fillStyle = 'rgba(190,140,90,0.22)'; g.beginPath(); g.ellipse(cx, by + 4, 128, 14, 0, 0, 7); g.fill();
+    g.fillStyle = '#f2c785'; yuvarlak(g, cx - 100, by - 48, 200, 48, 9); g.fill(); g.stroke();
+    kule(cx - 92, by, 46, 92, '#f6cf94'); kule(cx + 92, by, 46, 92, '#f6cf94'); kule(cx, by, 66, 134, '#f9d9a6');
+    g.fillStyle = '#b9854d'; g.beginPath(); g.moveTo(cx - 22, by); g.lineTo(cx - 22, by - 24); g.quadraticCurveTo(cx, by - 46, cx + 22, by - 24); g.lineTo(cx + 22, by); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(cx, by - 150); g.lineTo(cx, by - 196); g.stroke();
+    g.fillStyle = '#ff8a7a'; g.beginPath(); g.moveTo(cx, by - 196); g.lineTo(cx + 34, by - 184); g.lineTo(cx, by - 172); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+    // plaj topu
+    var bx = 520, bb = Math.min(1012, ust - 20), r = 40, cols = ['#ff8a7a', '#fff7e6', '#ffd45c', '#fff7e6', '#6fc3f2', '#fff7e6'];
+    g.fillStyle = 'rgba(190,140,90,0.22)'; g.beginPath(); g.ellipse(bx + 6, bb + 2, r * 0.95, 10, 0, 0, 7); g.fill();
+    g.save(); g.beginPath(); g.arc(bx, bb - r, r, 0, 7); g.clip();
+    for (i = 0; i < 6; i++) { g.fillStyle = cols[i]; g.beginPath(); g.moveTo(bx, bb - r); g.arc(bx, bb - r, r + 4, i * PI / 3 - 0.35, (i + 1) * PI / 3 - 0.35); g.closePath(); g.fill(); }
+    g.restore();
+    g.beginPath(); g.arc(bx, bb - r, r, 0, 7); g.stroke(); g.fillStyle = 'rgba(255,255,255,0.75)'; g.beginPath(); g.ellipse(bx - 14, bb - r - 16, 9, 14, 0.6, 0, 7); g.fill();
+    // şemsiye + havlu
+    var ux = 800, ub = Math.min(1335, ust - 24);
+    g.fillStyle = 'rgba(190,140,90,0.2)'; g.beginPath(); g.ellipse(ux, ub + 4, 120, 14, 0, 0, 7); g.fill();
+    g.fillStyle = '#b9a6ff'; yuvarlak(g, ux - 90, ub - 24, 180, 26, 12); g.fill(); g.stroke();
+    g.fillStyle = '#fff7e6'; for (i = -2; i <= 2; i++) { g.fillRect(ux - 90 + 30 + i * 28, ub - 22, 10, 22); }
+    g.beginPath(); g.moveTo(ux + 20, ub - 24); g.lineTo(ux + 20, ub - 190); g.lineWidth = 6; g.stroke(); g.lineWidth = 3.5;
+    var ucx = ux + 20, ucy = ub - 186, ur = 110;
+    for (i = 0; i < 4; i++) {
+      var a0 = PI + i * PI / 4, a1 = PI + (i + 1) * PI / 4;
+      g.fillStyle = i % 2 ? '#fff7e6' : '#ff8a7a'; g.beginPath(); g.moveTo(ucx, ucy); g.ellipse(ucx, ucy, ur, ur * 0.62, 0, a0, a1); g.closePath(); g.fill(); g.stroke();
+    }
+    g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.ellipse(ucx - 52, ucy - 40, 10, 5, -0.5, 0, 7); g.fill();
+    // kova + kürek
+    var kx = 1100, kb = Math.min(1290, ust - 20);
+    g.fillStyle = 'rgba(190,140,90,0.2)'; g.beginPath(); g.ellipse(kx, kb + 3, 70, 10, 0, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(kx - 38, kb - 66); g.quadraticCurveTo(kx, kb - 112, kx + 38, kb - 66); g.lineWidth = 5; g.stroke(); g.lineWidth = 3.5;
+    g.fillStyle = '#6fc3f2'; g.beginPath(); g.moveTo(kx - 44, kb - 70); g.lineTo(kx + 44, kb - 70); g.lineTo(kx + 34, kb); g.lineTo(kx - 34, kb); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#ffd45c'; g.fillRect(kx - 41, kb - 52, 82, 14); g.strokeRect(kx - 41, kb - 52, 82, 14);
+    g.fillStyle = 'rgba(255,255,255,0.45)'; yuvarlak(g, kx - 30, kb - 64, 8, 52, 4); g.fill();
+    g.beginPath(); g.moveTo(kx + 90, kb - 6); g.lineTo(kx + 140, kb - 74); g.lineWidth = 7; g.stroke(); g.strokeStyle = '#ff8a7a'; g.lineWidth = 3.5; g.stroke(); g.strokeStyle = KON;
+    g.fillStyle = '#ff8a7a'; g.beginPath(); g.ellipse(kx + 148, kb - 86, 16, 22, 0.55, 0, 7); g.fill(); g.stroke();
+    g.restore();
+  }
+
   /* ================= ARKA PLAN ================= */
-  var onb = { c: null, key: '' }, denizOnb = { c: null, key: '', t: -9 };
+  var TEPSI_VAR = false, onb = { c: null, key: '' }, denizOnb = { c: null, key: '', t: -9 };
   function arkaPlan(ctx, W, H, K, t) {
     var s = K.s, ox = K.ox, oy = K.oy, yh = oy + s * 650, dpr = 1;
     try { dpr = ctx.getTransform().a || 1; } catch (e) {}
-    var key = [W, H, s.toFixed(3), Math.round(ox), Math.round(oy), dpr].join('|');
+    var ust = 1e4;   // tepsili bölümlerde süsler tepsinin arkasında kalmasın
+    try { var KK = global.OYUN && OYUN.kamera && OYUN.kamera(); if (TEPSI_VAR && KK && KK.tepsi > 0) ust = (H - KK.tepsi - oy) / s; } catch (e) {}
+    var key = [W, H, s.toFixed(3), Math.round(ox), Math.round(oy), dpr, Math.round(ust)].join('|');
     if (onb.key !== key) {
       var c = document.createElement('canvas'); c.width = Math.ceil(W * dpr); c.height = Math.ceil(H * dpr);
       var g = c.getContext('2d'); g.scale(dpr, dpr);
@@ -953,6 +1025,8 @@
         else if (tp < 0.65) { g.fillStyle = '#e3d9ff'; g.beginPath(); g.ellipse(sx2, sy2, 14 + r3() * 8, 9, 0, 0, 7); g.fill(); g.stroke(); }
         else if (tp < 0.8) { g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 5; g.beginPath(); g.moveTo(sx2 - 30, sy2); g.quadraticCurveTo(sx2, sy2 - 12, sx2 + 30, sy2); g.stroke(); }
       }
+      // kumsal oyuncakları (alt yarı boş kalmasın): kum kalesi, plaj topu, şemsiye, kova + kürek
+      kumsalSusu(g, ust);
       g.restore();
       onb.c = c; onb.key = key;
     }
@@ -1030,7 +1104,7 @@
 
     baslat: function (adaNo, O) {
       var d = { no: adaNo, say: 1, t: 0, nes: [], kaynaklar: [], hedefler: [], duvarlar: [], lamba: null, tepsiToplam: null, bekle: null, tutulan: null, iz: null, tut: 0, kazanildi: false, sonBirak: 0, sonBas: 0, kz: -1 };
-      guv('baslat', function () { kur(d, adaNo, O); d.iz = izle(d); });
+      guv('baslat', function () { kur(d, adaNo, O); d.iz = izle(d); TEPSI_VAR = !!d.tepsiToplam; });
       return d;
     },
 

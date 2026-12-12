@@ -321,6 +321,7 @@
 
   /* ------------------------------------------------------------ arka plan: yumuşak lacivert-lila gök, sevimli yıldızlar, pastel Dünya, ay yüzeyi */
   var onb = { c: null, k: '' };
+  var arkaN = 1;   // arka plan hangi bölüm için çiziliyor (istasyonun yeri bölüme göre)
   function tepeSirasi(g, vx0, vx1, bas, amp, renk, f, a, alt) {
     g.fillStyle = renk; g.beginPath(); g.moveTo(vx0, alt);
     for (var x = vx0; x <= vx1 + 30; x += 30) g.lineTo(x, bas - amp * (0.5 + 0.5 * Math.sin(x / f + a)));
@@ -353,11 +354,50 @@
     g.fillStyle = '#9fd4ff'; yuv(g, 188, -120, 120, 70, 8); g.fill(); g.stroke();
     g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 2.6; for (var i = 1; i < 4; i++) { g.beginPath(); g.moveTo(188 + i * 30, -120); g.lineTo(188 + i * 30, -50); g.stroke(); } g.beginPath(); g.moveTo(188, -85); g.lineTo(308, -85); g.stroke();
     g.strokeStyle = KON; g.lineWidth = 8; g.beginPath(); g.moveTo(170, -30); g.lineTo(188, -60); g.stroke();
-    g.fillStyle = '#f2ecff'; g.lineWidth = 4; g.strokeStyle = KON; g.beginPath(); g.moveTo(-130, 0); g.lineTo(-130, -40); g.arc(0, -40, 130, Math.PI, 0); g.lineTo(130, 0); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#cfc4fb'; g.lineWidth = 4; g.strokeStyle = KON; g.beginPath(); g.moveTo(-130, 0); g.lineTo(-130, -40); g.arc(0, -40, 130, Math.PI, 0); g.lineTo(130, 0); g.closePath(); g.fill(); g.stroke();
     g.fillStyle = '#ffe9a8'; g.beginPath(); g.arc(-52, -78, 17, 0, TAU); g.arc(0, -96, 17, 0, TAU); g.arc(52, -78, 17, 0, TAU); g.fill();
     g.strokeStyle = KON; g.lineWidth = 3; g.beginPath(); g.arc(-52, -78, 17, 0, TAU); g.stroke(); g.beginPath(); g.arc(0, -96, 17, 0, TAU); g.stroke(); g.beginPath(); g.arc(52, -78, 17, 0, TAU); g.stroke();
     g.fillStyle = '#7fd8b4'; yuv(g, -26, -44, 52, 44, 12); g.fill(); g.lineWidth = 3.4; g.stroke();
     g.fillStyle = 'rgba(255,255,255,0.6)'; g.beginPath(); g.ellipse(-60, -128, 30, 9, -0.5, 0, TAU); g.fill();
+    g.restore();
+  }
+  function istasyonYer(solKenar) {   // uzaktaki istasyon: Feza'nın başının arkasında kalmasın, dikeyde sol kenara kırpılmasın
+    if (arkaN === 5) return null;   // final sahnesi kalabalık (rampa solda): istasyon çizilmez
+    var sc = 0.7, x = 330, min = solKenar + 130 * sc + 40;   // kubbenin sol ucu görünür olsun
+    if (x < min) x = min;
+    return { x: x, s: sc };
+  }
+  function tasBlok(g, x, y, r) {   // küçük yuvarlak kaya (taban orta x,y)
+    g.save(); g.translate(x, y); g.lineJoin = 'round';
+    g.fillStyle = 'rgba(43,74,107,0.16)'; g.beginPath(); g.ellipse(4, 3, r * 1.25, r * 0.28, 0, 0, TAU); g.fill();
+    g.fillStyle = '#cbbdf0'; g.strokeStyle = KON; g.lineWidth = 3.4;
+    g.beginPath(); g.moveTo(-r * 1.1, 0); g.quadraticCurveTo(-r * 1.2, -r * 0.9, -r * 0.2, -r * 1.0); g.quadraticCurveTo(r * 0.9, -r * 1.05, r * 1.1, 0); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.65)'; g.beginPath(); g.ellipse(-r * 0.4, -r * 0.62, r * 0.32, r * 0.14, -0.4, 0, TAU); g.fill();
+    g.restore();
+  }
+  function ayak(g, x, y, n, yon) {   // Feza ve tavşanın bot izleri
+    g.save(); g.fillStyle = 'rgba(160,140,215,0.55)';
+    for (var i = 0; i < n; i++) { g.beginPath(); g.ellipse(x + i * 46 * yon, y + (i % 2 ? 9 : -9), 11, 6, 0.15, 0, TAU); g.fill(); }
+    g.restore();
+  }
+  function gezgin(g, x, y, k) {   // sevimli ay gezgin aracı (tekerlek tabanı y)
+    g.save(); g.translate(x, y); g.scale(k, k); g.lineJoin = 'round'; g.lineCap = 'round';
+    g.fillStyle = 'rgba(43,74,107,0.18)'; g.beginPath(); g.ellipse(0, 4, 100, 12, 0, 0, TAU); g.fill();
+    g.strokeStyle = KON; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(52, -52); g.lineTo(78, -112); g.stroke();   // anten
+    g.fillStyle = '#ff8fb0'; g.beginPath(); g.arc(78, -116, 9, 0, TAU); g.fill(); g.lineWidth = 3.4; g.stroke();
+    g.fillStyle = '#7fd8b4'; g.lineWidth = 4; yuv(g, -78, -78, 156, 46, 18); g.fill(); g.stroke();
+    g.fillStyle = '#ffe9a8'; yuv(g, -26, -112, 60, 38, 14); g.fill(); g.stroke();
+    g.fillStyle = '#9fd4ff'; yuv(g, -18, -105, 44, 24, 9); g.fill();
+    g.fillStyle = KON; g.beginPath(); g.arc(-6, -94, 3.4, 0, TAU); g.arc(14, -94, 3.4, 0, TAU); g.fill();
+    g.strokeStyle = KON; g.lineWidth = 2.6; g.beginPath(); g.arc(4, -92, 6, 0.3, Math.PI - 0.3); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.7)'; yuv(g, -66, -72, 52, 8, 4); g.fill();
+    yildiz(g, 52, -56, 10, '#ffd45c', 0, true);
+    var wx = [-52, 0, 52];
+    for (var i = 0; i < 3; i++) {
+      g.fillStyle = '#b9a6ff'; g.strokeStyle = KON; g.lineWidth = 4; g.beginPath(); g.arc(wx[i], -20, 21, 0, TAU); g.fill(); g.stroke();
+      g.fillStyle = '#f2ecff'; g.beginPath(); g.arc(wx[i], -20, 8, 0, TAU); g.fill(); g.lineWidth = 2.4; g.stroke();
+    }
     g.restore();
   }
   function arkaBoya(g, W, H, K) {
@@ -380,10 +420,11 @@
     // büyük yüzlü yıldızlar
     var BY = [[330, 150, 26, '#ffe9a0'], [700, 70, 20, '#ffd1e6'], [1060, 250, 22, '#d2f5e4'], [1530, 330, 24, '#ffe9a0'], [-120, 210, 24, '#ffd1e6'], [1800, 150, 22, '#d9ceff']];
     for (i = 0; i < BY.length; i++) { yildiz(g, BY[i][0], BY[i][1], BY[i][2], BY[i][3], 0.1 * i, true); yuzlu(g, BY[i][0], BY[i][1] + 2, BY[i][2]); }
-    dunya(g, 330, 170, 86);
+    dunya(g, Math.max(330, vx0 + 235), 170, 86);
     // uzak tepeler + istasyon
     tepeSirasi(g, vx0, vx1, GY - 190, 90, '#8a90e6', 230, 0.8, GY + 20);
-    istasyon(g, 190, GY - 120, 0.78);
+    var ist = istasyonYer(vx0 + 80);
+    if (ist) istasyon(g, ist.x, GY - 120, ist.s);
     tepeSirasi(g, vx0, vx1, GY - 120, 70, '#a39cf0', 190, 2.2, GY + 20);
     tepeSirasi(g, vx0, vx1, GY - 60, 40, '#c1b4f6', 150, 4.1, GY + 20);
     // zemin
@@ -403,13 +444,28 @@
       g.fillStyle = '#c9bdee'; g.strokeStyle = 'rgba(43,74,107,0.6)'; g.lineWidth = 2.6; g.beginPath(); g.ellipse(px, py, pr * 1.4, pr, 0, 0, TAU); g.fill(); g.stroke();
       g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.ellipse(px - pr * 0.4, py - pr * 0.35, pr * 0.4, pr * 0.2, -0.4, 0, TAU); g.fill();
     }
-    // minik bayrak
-    g.save(); g.translate(1580, GY + 2); g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = KON; g.lineWidth = 9; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -150); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke();
-    g.fillStyle = '#7fd8b4'; g.lineWidth = 3.6; g.strokeStyle = KON; g.beginPath(); g.moveTo(3, -148); g.lineTo(70, -132); g.lineTo(3, -112); g.closePath(); g.fill(); g.stroke(); yildiz(g, 26, -131, 9, '#fff3a0', 0, false); g.restore();
+    // yakın zemin: perspektifle büyüyen kraterler, kayalar, izler ve sevimli gezgin araç (tepsi yokken alt kısım boş kalmasın)
+    var vy1 = (H - oy) / s + 80, rw = vx1 - vx0, row = 0;
+    for (var yy = GY + 190; yy < vy1; yy += 120 + row * 18, row++) {
+      var nk = Math.max(2, Math.round(rw / 330));
+      for (i = 0; i < nk; i++) {
+        var kx = vx0 + (i + 0.15 + r() * 0.7) * (rw / nk), ky = yy + r() * 40 - 20, krx = 80 + r() * 60 + row * 14, kry = krx * (0.17 + r() * 0.04);
+        g.fillStyle = '#e8defc'; g.strokeStyle = 'rgba(43,74,107,0.4)'; g.lineWidth = 3; g.beginPath(); g.ellipse(kx, ky, krx, kry, 0, 0, TAU); g.fill(); g.stroke();
+        g.fillStyle = '#d3c6f2'; g.beginPath(); g.ellipse(kx, ky + kry * 0.2, krx * 0.8, kry * 0.68, 0, 0, TAU); g.fill();
+        g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 4; g.beginPath(); g.ellipse(kx, ky, krx, kry, 0, Math.PI * 1.05, Math.PI * 1.55); g.stroke();
+      }
+    }
+    var KY = [[560, 70, 34], [1010, 130, 26], [1450, 60, 30], [-60, 110, 30], [1760, 120, 36], [230, 160, 22]];
+    for (i = 0; i < KY.length; i++) tasBlok(g, KY[i][0], GY + KY[i][1] + 10, KY[i][2]);
+    ayak(g, 330, GY + 112, 7, 1);
+    gezgin(g, 1230, GY + 158, 0.86);
+    // minik bayrak (sağ kenara kırpılacaksa hiç çizilmez)
+    if (1580 + 90 < vx1 - 30) { g.save(); g.translate(1580, GY + 2); g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = KON; g.lineWidth = 9; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -150); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke();
+    g.fillStyle = '#7fd8b4'; g.lineWidth = 3.6; g.strokeStyle = KON; g.beginPath(); g.moveTo(3, -148); g.lineTo(70, -132); g.lineTo(3, -112); g.closePath(); g.fill(); g.stroke(); yildiz(g, 26, -131, 9, '#fff3a0', 0, false); g.restore(); }
     g.restore();
   }
   function arkaCiz(ctx, W, H, K, t) {
-    var key = W + 'x' + H + ':' + Math.round(K.s * 1000) + ':' + Math.round(K.ox) + ':' + Math.round(K.oy);
+    var key = arkaN + '|' + W + 'x' + H + ':' + Math.round(K.s * 1000) + ':' + Math.round(K.ox) + ':' + Math.round(K.oy);
     if (onb.k !== key) { var c = document.createElement('canvas'); c.width = W; c.height = H; arkaBoya(c.getContext('2d'), W, H, K); onb.c = c; onb.k = key; }
     ctx.drawImage(onb.c, 0, 0);
     var s = K.s, ox = K.ox, oy = K.oy, r = MF.rnd(913), i;
@@ -618,7 +674,7 @@
   }
 
   /* ============================================================ BÖLÜM 96 — Havuca zıpla */
-  var P1 = { bx: 470, kx: 830, kw: 150, kh: 190, px0: 1040, px1: 1400, ph: 370, vx: 175, hopH: 230, bw: 30, hx: 1238 };
+  var P1 = { bx: 470, kx: 830, kw: 150, kh: 190, px0: 1040, px1: 1400, ph: 370, vx: 175, hopH: 230, bw: 40, hx: 1238 };
   function plat1(d) {
     var l = [{ x0: -9999, x1: 9999, top: GY, id: 'zemin' }, { x0: P1.px0, x1: P1.px1, top: GY - P1.ph, id: 'sutun' }];
     if (d.slots[0].tip) l.push({ x0: P1.kx - P1.kw / 2, x1: P1.kx + P1.kw / 2, top: GY - P1.kh, id: 'kutu' });
@@ -665,7 +721,7 @@
           b.sq = (1 - es(b.ft / 0.38)) * 0.9;
           if (b.ft >= 0.45) {
             if (b.sur === 'sutun') { b.faz = 'yuru'; b.ft = 0; b.sq = 0; }
-            else if ((b.sur === 'zemin' && b.hops >= 2) || b.hops >= 3) { b.faz = 'uzgun'; b.ft = 0; b.poz = 'dusun'; }
+            else if ((b.sur === 'zemin' && (b.hops >= 2 || !d.slots[0].tip)) || b.hops >= 3) { b.faz = 'uzgun'; b.ft = 0; b.poz = 'dusun'; }
             else { b.faz = 'cokme'; b.ft = 0; }
           }
         } else if (b.faz === 'yuru') {
@@ -677,7 +733,7 @@
           b.sq = es(b.ft / 0.2) * 0.4;
           if (b.ft >= 0.35) { d.havuc.alindi = true; kazanOlay(d, O); }
         } else if (b.faz === 'uzgun') {
-          if (b.ft >= 0.9) { d.faz = 'hop'; O.hoppala(b.x, b.y - 150); }
+          if (b.ft >= 0.6) { d.faz = 'hop'; O.hoppala(b.x, b.y - 150); }
         }
       } else if (d.faz === 'kazandi') {
         b.ft += dt;
@@ -725,7 +781,12 @@
       d.top = { x: P2.tx, y: GY - P2.r, vx: 0, vy: 0, rot: 0, faz: 'dur', ic: false, sek: 0, dur: 0 };
     },
     hazir: function (d) { return !!d.kova; },
-    hamle: function (d, O) { if (!d.kova) return { k: 't', tip: 'ay_kova', x: inisX2(d), y: GY - 60, r: 130 }; return { k: 'c' }; },
+    hamle: function (d, O) {
+      var L = inisX2(d);
+      if (!d.kova) return { k: 't', tip: 'ay_kova', x: L, y: GY - 60, r: 130 };
+      if (Math.abs(d.kova.x - L) > P2.ic * 0.8) return { k: 's', x0: d.kova.x, y0: GY - 60, x1: L, y1: GY - 60, r: 130 };   // kova yanlış yerde: doğru yere sürüklemeyi göster
+      return { k: 'c' };
+    },
     tikla: function (d, O, x, y) { var b = d.b; if (d.faz === 'kur' && dist(x, y, b.x, b.y - 100) < 120) { tapHop(d, O, b); return true; } return false; },
     calistir: function (d, O) { var b = d.b; b.faz = 'hazir'; b.ft = 0; b.poz = 'bekle'; },
     sifirla: function (d, O) {
@@ -828,7 +889,7 @@
   function pad3Y() { return GY - 22; }
   LV[3] = {
     tepsi: [['ay_tuy', 1], ['ay_tas', 1]], dikey: [420, 1440],
-    hedef: { tx: 1000, ty: 250, bx: 900, by: 120, mx: 1470, my: 250, gx: 1000, gy: 190, gr: 230,
+    hedef: { tx: 1000, ty: 196, bx: 740, by: 120, mx: 720, my: 70, gx: 1000, gy: 190, gr: 230,
       ic: function (c, t) { tuy(c, -26, -6, 0.42, -0.3); tas(c, 12, 2, 0.46, 0); yildiz(c, 0, -30, 8, '#ffd45c', t, true); kalp(c, 44, -22, 0.58); } },
     kur: function (d, O) {
       d.slots = [
@@ -952,7 +1013,7 @@
   function kazanOlay(d, O) {
     if (d.faz === 'kazandi') return;
     d.faz = 'kazandi'; d.kazT = 0; d.sev = true; if (d.b) { d.b.ft = 0; d.b.poz = 'sevin'; d.b.zipP = false; }
-    try { O.feza('sevin'); } catch (e) {}
+    try { O.feza('sevin', 8); } catch (e) {}   // kazanma bitene dek sevinç pozunda kalsın (tepsi geri gelip yanıp sönmesin)
     ses(O, 'can', 0.7);
     var L = LV[d.n]; if (L && L.kazan) { try { L.kazan(d, O); } catch (e) { hata('kazan', e); } }
   }
@@ -1409,6 +1470,7 @@
     ],
 
     baslat: function (n, O) {
+      arkaN = n; onb.k = '';
       var d = { n: n, t: 0, faz: 'kur', sev: false, kazT: 0, kazVerildi: false, el: null, tp: {}, hn: null, h: null, slots: [], g: G0, eskiG: null, motor: null, izler: [], aim: null };
       try {
         var m = O.motor;
@@ -1510,6 +1572,7 @@
     },
 
     oto: function (d, O) { try { if (d) LV[d.n].oto(d, O); } catch (e) { hata('oto', e); } },
+    hamleDebug: function () { try { return hamleBul(ADA.d, global.OYUN && OYUN.ortam); } catch (e) { return null; } },   // test: bir sonraki doğru hamle
 
     ipucu: function (d, O) { try { if (d) elBaslat(d, O); } catch (e) { hata('ipucu', e); } },
 

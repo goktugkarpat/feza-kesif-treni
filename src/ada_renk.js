@@ -48,7 +48,7 @@
     c.fillStyle = 'rgba(255,255,255,0.8)'; c.beginPath(); c.ellipse(-14, -36, 9, 3, -0.2, 0, TAU); c.fill();
     c.restore();
   }
-  function kovaIkon(h) { return function (ctx, r) { kova(ctx, RENK[h], r / 54); }; }
+  function kovaIkon(h) { return function (ctx, r) { ctx.save(); ctx.translate(0, r * 0.1); kova(ctx, RENK[h], r * 0.86 / 72); ctx.restore(); }; }   // sap dahil tamamı yuvanın içinde
 
   /* ------------------------------------------------------------ papağan / çiçek / damla */
   function papagan(c, x, y, s, renk, t, hop, sev, ucus) {
@@ -188,21 +188,21 @@
     }
     c.restore();
   }
-  function miniGK(c, d, t) {   // düşünce balonunun içi: küçük gökkuşağı, sıradaki şerit parlıyor
-    var i, bw = 8.4, R0 = 52, r, hedef = ROUND[Math.min(d.rn, 2)].band, sk = 0.5 + 0.5 * Math.sin(t * 5), cx = -8, cy = 26;
+  function miniGK(c, d, t) {   // düşünce balonunun içi: küçük gökkuşağı (yalnız sıradaki şerit kalın, renkli ve parlak) + o rengin büyük damlası
+    var i, bw = 6.4, R0 = 47, r, hedef = ROUND[Math.min(d.rn, 2)].band, sk = 0.5 + 0.5 * Math.sin(t * 3), cx = -17, cy = 24, kal = 15 + sk * 2.4;
     c.save(); c.lineCap = 'butt';
     for (i = 0; i < 6; i++) {
       r = R0 - bw * i - bw / 2;
       if (i === hedef) continue;
-      c.lineWidth = bw; c.strokeStyle = d.bant[i] >= 1 ? RENK[BANT[i]] : '#e3ebf5';
+      c.lineWidth = bw; c.strokeStyle = d.bant[i] >= 1 ? RENK[BANT[i]] : '#e8eef6';
       c.beginPath(); c.arc(cx, cy, r, Math.PI, TAU); c.stroke();
     }
     r = R0 - bw * hedef - bw / 2;
-    c.lineWidth = bw + 11 + sk * 4; c.strokeStyle = KON; c.beginPath(); c.arc(cx, cy, r, Math.PI, TAU); c.stroke();
-    c.lineWidth = bw + 6 + sk * 4; c.strokeStyle = RENK[BANT[hedef]]; c.stroke();
-    c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,0.7)'; c.beginPath(); c.arc(cx, cy, r - 3, Math.PI * 1.08, Math.PI * 1.5); c.stroke();
+    c.lineWidth = kal + 6; c.strokeStyle = KON; c.beginPath(); c.arc(cx, cy, r, Math.PI, TAU); c.stroke();
+    c.lineWidth = kal; c.strokeStyle = RENK[BANT[hedef]]; c.stroke();
+    c.lineWidth = 3.4; c.strokeStyle = 'rgba(255,255,255,0.8)'; c.beginPath(); c.arc(cx, cy, r - 3, Math.PI * 1.08, Math.PI * 1.5); c.stroke();
     c.lineWidth = 3; c.strokeStyle = KON; c.beginPath(); c.moveTo(cx - R0 - 4, cy + 1); c.lineTo(cx + R0 + 4, cy + 1); c.stroke();
-    damla(c, 46, 22, 0.42, RENK[BANT[hedef]], t);
+    damla(c, 46, 14, 0.62, RENK[BANT[hedef]], t);
     c.restore();
   }
 
@@ -251,9 +251,10 @@
   };
   var OBJ = { x: 1290, y: 770 };
   function hedefNokta(n, rn) {   // düşünce balonunun gösterdiği yer
-    if (n === 4) return { tx: OBJ.x, ty: 580, bx: OBJ.x - 50, by: 330, bs: 1.7, mx: OBJ.x - 110, my: 520, ms: 0.85 };
-    if (n === 5) { var b = ROUND[Math.min(rn, 2)].band, r = GK.R - GK.bw * b - GK.bw / 2; return { tx: GK.cx, ty: GK.cy - r, bx: GK.cx + 40, by: 300, bs: 2.0, mx: GK.cx + 20, my: 400, ms: 1.0 }; }
-    return { tx: OBJ.x + 20, ty: 500, bx: OBJ.x - 40, by: 290, bs: 1.7, mx: OBJ.x - 120, my: 560, ms: 0.85 };
+    // fx, fy: kazanınca balondaki kalbin süzüleceği yer (nesnenin yüzünü örtmesin: başının üstü)
+    if (n === 4) return { tx: OBJ.x, ty: 580, bx: OBJ.x - 50, by: 330, bs: 1.7, mx: OBJ.x - 110, my: 520, ms: 0.85, fx: OBJ.x, fy: 372 };
+    if (n === 5) { var b = ROUND[Math.min(rn, 2)].band, r = GK.R - GK.bw * b - GK.bw / 2; return { tx: GK.cx, ty: GK.cy - r, bx: GK.cx + 40, by: 320, bs: 2.5, mx: GK.cx - 10, my: 322, ms: 1.7, fx: GK.cx, fy: 372 }; }
+    return { tx: OBJ.x + 20, ty: 500, bx: OBJ.x - 40, by: 290, bs: 1.7, mx: OBJ.x - 120, my: 560, ms: 0.85, fx: OBJ.x + 10, fy: 388 };
   }
   function bolumHedef(d, O) { return O.adaNo === 5 ? ROUND[Math.min(d.rn, 2)].c : SEV[O.adaNo].hedef; }
 
@@ -454,7 +455,40 @@
     }
     g.globalAlpha = 1;
     for (i = Math.floor((vx0 - 100) / 250) - 1; i <= Math.ceil((vx1 - 100) / 250) + 1; i++) { g.save(); g.translate(bedX(i), 1008); g.scale(1.25, 1.25); g.translate(-bedX(i), -1008); yatak(g, bedX(i), bedH(i), !n5); g.restore(); }
+    onPlan(g, vx0, vx1, vy1, sp, r);
     g.restore();
+  }
+  // ön plan: tarhların önündeki çayır (tepsi kalkınca ve dikeyde görünür) boş kalmasın — dalgalı şerit, boya lekeleri, saplı çiçekler, çim
+  function onPlan(g, vx0, vx1, vy1, sp, r) {
+    if (vy1 < 1040) return;
+    var i, x, y, w = vx1 - vx0, n;
+    g.fillStyle = 'rgba(255,255,255,0.38)'; g.beginPath(); g.moveTo(vx0, vy1);
+    for (x = vx0; x <= vx1 + 30; x += 30) g.lineTo(x, 1056 + Math.sin(x / 150 + 1) * 9);
+    g.lineTo(vx1 + 30, vy1); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(180,230,190,0.28)'; g.beginPath(); g.moveTo(vx0, vy1);
+    for (x = vx0; x <= vx1 + 30; x += 30) g.lineTo(x, 1180 + Math.sin(x / 190 + 3) * 12);
+    g.lineTo(vx1 + 30, vy1); g.closePath(); g.fill();
+    n = Math.round(w / 120);
+    for (i = 0; i < n; i++) {   // boya lekeleri
+      x = vx0 + (i + 0.2 + r() * 0.6) * w / n; y = 1078 + r() * Math.max(10, vy1 - 1110);
+      if (y > vy1 - 6) continue;
+      g.globalAlpha = 0.5; g.fillStyle = sp[i % 6]; g.beginPath(); g.ellipse(x, y, 30 + r() * 20, 8 + r() * 4, 0, 0, TAU); g.fill();
+      g.globalAlpha = 0.7; g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(x - 10, y - 2, 9, 2.4, 0, 0, TAU); g.fill();
+    }
+    g.globalAlpha = 1;
+    g.strokeStyle = '#7fd8b4'; g.lineWidth = 4; g.lineCap = 'round';
+    for (i = 0; i < n * 1.4; i++) {   // çim tutamları
+      x = vx0 + r() * w; y = 1070 + r() * Math.max(10, vy1 - 1085);
+      if (y > vy1 - 4) continue;
+      g.beginPath(); g.moveTo(x - 7, y); g.lineTo(x - 11, y - 16); g.moveTo(x, y); g.lineTo(x, y - 22); g.moveTo(x + 7, y); g.lineTo(x + 11, y - 16); g.stroke();
+    }
+    for (i = 0; i < n; i++) {   // saplı çiçekler (ön planda daha iri)
+      x = vx0 + (i + 0.5 + (r() - 0.5) * 0.5) * w / n; y = 1130 + r() * Math.max(10, vy1 - 1190);
+      if (y > vy1 - 40) continue;
+      var fr = 20 + r() * 11, fh = y - 64 - r() * 28;
+      sap(g, x, fh, y + 40);
+      cicekBas(g, x, fh, fr, sp[(i + 2) % 6]);
+    }
   }
   function arkaCiz(ctx, W, H, K, t) {
     var key = W + 'x' + H + ':' + Math.round(K.s * 1000) + ':' + Math.round(K.ox) + ':' + Math.round(K.oy) + ':' + (AKT === 5 ? 5 : 1);
@@ -743,7 +777,7 @@
           if (d.hd.kt > 0) {
             var u = d.hd.kt, al = Math.max(0, 1 - u * 4);
             balonCiz(c, b.x, b.y, b.s, d.hd.tx, d.hd.ty, d.hd.renk, t, al, d.mini);
-            var f = es(u / 1.0), hx = b.x + (d.hd.tx - b.x) * f, hy = b.y + (d.hd.ty - 30 - b.y) * f + Math.sin(t * 4) * 4;
+            var f = es(u / 1.0), hx = b.x + (d.hd.fx - b.x) * f, hy = b.y + (d.hd.fy - b.y) * f + Math.sin(t * 4) * 4;
             kalpCiz(c, hx, hy, 1.5 * Math.max(0.001, kolayGeri(Math.min(1, u / 0.45))));
           } else balonCiz(c, b.x, b.y, b.s, d.hd.tx, d.hd.ty, d.hd.renk, t, 1, d.mini);
         }

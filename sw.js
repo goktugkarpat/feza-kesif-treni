@@ -4,7 +4,7 @@
    Dosya eklenince/değişince listeyi ve sürümü yenile (paket_swliste.py). */
 'use strict';
 const PREFIX = 'feza-kesif-treni-';
-const CACHE = PREFIX + 'v2-206dcbee6';
+const CACHE = PREFIX + 'v2-9b30a11b9';
 const DOSYALAR = [
   './',
   'index.html',

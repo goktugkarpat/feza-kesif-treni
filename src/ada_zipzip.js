@@ -9,7 +9,7 @@
   var G = 1000;                                  // px/sn² (motor: gravity.y * scale * 1e6)
   var R = 70;                                    // kangurunun daire yarıçapı
   var PS = 1.4, PW = 200 * PS, PH = 30 * PS, ZEMIN = 920;   // ped 1,4x büyük (çizim + fizik)
-  var HGUC = { lastik: 170, trambolin: 340, yay: 560 };   // zıplama yüksekliği (tepe noktası, ped yüzeyinden px)
+  var HGUC = { lastik: 170, trambolin: 340, yay: 500 };   // zıplama yüksekliği (tepe noktası, ped yüzeyinden px)
   var BUHAR = 1 / 60;                            // px/sn -> Matter setVelocity birimi (60 Hz adımı)
 
   function ef(O, tur, x, y, o) { try { O.efekt(tur, x, y, o); } catch (e) {} }
@@ -28,9 +28,9 @@
   var TANIM = {
     1: { ax: 520 + 120, vx: [480], ok: ['trambolin'], dy: [240], tepsi: [['trambolin', 1], ['tas', 1]] },
     2: { ax: 450 + 120, vx: [420], ok: ['trambolin'], dy: [260], tepsi: [['lastik', 1], ['trambolin', 1]] },
-    3: { ax: 400 + 120, vx: [350], ok: ['yay'], dy: [450], tepsi: [['lastik', 1], ['trambolin', 1], ['yay', 1]] },
-    4: { ax: 420 + 120, vx: [330, 300], ok: ['trambolin', 'trambolin'], dy: [190, 130], tepsi: [['trambolin', 2], ['tas', 1]] },
-    5: { ax: 450 + 120, vx: [305, 262], ok: ['trambolin', 'yay'], dy: [200, 420], tepsi: [['lastik', 1], ['trambolin', 1], ['yay', 1]] }
+    3: { ax: 400 + 120, vx: [350], ok: ['yay'], dy: [410], tepsi: [['lastik', 1], ['trambolin', 1], ['yay', 1]] },
+    4: { ax: 420 + 120, vx: [290, 250], ok: ['trambolin', 'trambolin'], dy: [190, 130], tepsi: [['trambolin', 2], ['tas', 1]] },
+    5: { ax: 450 + 120, vx: [275, 220], ok: ['trambolin', 'yay'], dy: [150, 380], tepsi: [['lastik', 1], ['trambolin', 1], ['yay', 1]] }
   };
   var DUZ = {};
   (function () {
@@ -43,11 +43,11 @@
       }
       var gx = Math.round(x), top = Math.round(y);
       // platform: iniş noktasının biraz sağına; yavru platformun sağında
-      var gw = 340, gcx = Math.min(gx + 60, 1570 - gw / 2);   // sağ kenarda taşma olmasın
+      var gw = 400, gcx = Math.min(gx + 20, 1300);   // (soldaki kenar zıplayanın yoluna çıkmasın diye ÖNCEKİ yerinde; sağda pay odak ile sağlanır)
       var d = { n: n, slots: slots, tepsi: c.tepsi,
-        hedef: { landX: gx, top: top, cx: gcx, w: gw, yx: Math.min(gx + 125, gcx + gw / 2 - 45), ty: top },
+        hedef: { landX: gx, top: top, cx: gcx, w: gw, yx: gcx + 125, ax: gcx - 62, ty: top },   // yx: yavru; ax: anne kutlamada durduğu yer (yavruyla iç içe geçmesin)
         spawn: { x: slots[0].x - 220, y: slots[0].y - R - 380 } };   // anne yüksek mantar kulesinin tepesinde
-      d.odak = { x0: Math.max(0, Math.round(slots[0].x - 410)), x1: Math.min(1600, Math.round(gcx + gw / 2 + 40)) };
+      d.odak = { x0: Math.max(0, Math.round(slots[0].x - 410)), x1: Math.min(1600, Math.round(gcx + gw / 2 + 90)) };
       DUZ[n] = d;
     }
   })();
@@ -292,7 +292,8 @@
     var tx = H.yx, ty = H.ty - 95;
     var by = Math.max(150, ty - 210), bx = Math.max(220, Math.min(1380, tx - (by > ty - 210 ? 210 : 0)));
     var mx = tx > 1330 ? tx - 130 : tx + 130;
-    return { tip: tip, tx: tx, ty: ty, bx: bx, by: by, bs: 1.7, mx: mx, my: ty - 10, ms: 0.85, gx: H.yx, gy: H.top - 70, gr: 150, bt: 0, re: false, kt: 0 };
+    return { tip: tip, tx: tx, ty: ty, bx: bx, by: by, bs: 1.7, mx: mx, my: ty - 10, ms: 0.85, gx: H.yx, gy: H.top - 70, gr: 150, bt: 0, re: false, kt: 0,
+      fx: (H.ax + H.yx) / 2 + 20, fy: Math.max(150, H.top - 275) };   // kazanınca kalp: ikisinin başının üstünde süzülür (yavrunun yüzünü örtmesin)
   }
 
   /* ------------------------------------------------------------ arka plan (önbellekli) */
@@ -432,6 +433,36 @@
       var gx = r4() * W, gy = zy + (4 + r4() * 70) * u;
       g.beginPath(); g.moveTo(gx - 6 * u, gy); g.lineTo(gx - 9 * u, gy - 13 * u); g.moveTo(gx, gy); g.lineTo(gx, gy - 17 * u); g.moveTo(gx + 6 * u, gy); g.lineTo(gx + 9 * u, gy - 13 * u); g.stroke();
     }
+    onPlan(g, W, H, K, zy, u);
+  }
+  // ön plan: çimin alt şeridi (kazanınca tepsi kalkınca ya da dikeyde görünür) boş kalmasın — dalgalı çim şeritleri, çiçekler, ön mantarlar
+  function onPlan(g, W, H, K, zy, u) {
+    if (H - zy < 40) return;
+    var i, x, r = MF.rnd(91), a;
+    for (i = 0; i < 4; i++) {
+      g.fillStyle = i % 2 ? 'rgba(255,255,255,0.16)' : 'rgba(95,201,141,0.13)'; g.beginPath(); g.moveTo(0, H);
+      for (x = 0; x <= W + 24; x += 24) g.lineTo(x, zy + (96 + i * 62) * u + Math.sin(x / (150 * u) + i * 1.9) * 12 * u);
+      g.lineTo(W + 24, H); g.closePath(); g.fill();
+    }
+    g.strokeStyle = '#5fc98d'; g.lineWidth = 3.4 * u; g.lineCap = 'round';
+    for (i = 0; i < 22; i++) {
+      var tx = r() * W, ty = zy + (110 + r() * 340) * u;
+      if (ty > H + 4) continue;
+      g.beginPath(); g.moveTo(tx - 7 * u, ty); g.lineTo(tx - 11 * u, ty - 17 * u); g.moveTo(tx, ty); g.lineTo(tx, ty - 22 * u); g.moveTo(tx + 7 * u, ty); g.lineTo(tx + 11 * u, ty - 17 * u); g.stroke();
+    }
+    var fr = ['#ff8fb3', '#ffd45c', '#c9b8ff', '#ffffff', '#ff9a7a'];
+    for (i = 0; i < 30; i++) {
+      var fx = r() * W, fy = zy + (100 + r() * 360) * u, fs = (6 + r() * 6) * u;
+      if (fy > H + 4 || (fx < K.ox + 300 * u && fy > zy + 130 * u && fy < zy + 420 * u)) continue;   // Feza'nın köşesi boş kalsın
+      g.fillStyle = fr[i % 5]; g.strokeStyle = KONTUR; g.lineWidth = 2 * u;
+      for (a = 0; a < 5; a++) { g.beginPath(); g.arc(fx + Math.cos(a * 1.257) * fs * 0.78, fy + Math.sin(a * 1.257) * fs * 0.78, fs * 0.58, 0, 6.3); g.fill(); g.stroke(); }
+      g.fillStyle = i % 5 === 3 ? '#ffd45c' : '#fff6c8'; g.beginPath(); g.arc(fx, fy, fs * 0.5, 0, 6.3); g.fill();
+    }
+    var KM = [[0.30, 1.0, '#c9b8ff'], [0.52, 0.8, '#ffd45c'], [0.74, 1.05, '#ffb3d1'], [0.93, 0.85, '#7fd8b4']];
+    KM.forEach(function (m) {
+      var mx = m[0] * W, my = zy + 250 * u * m[1] + 70 * u;
+      if (my < H + 40 * u) kucukMantar(g, mx, my, m[1] * u * 1.1, m[2]);
+    });
   }
 
   /* ------------------------------------------------------------ kur / bölüm durumu */
@@ -503,26 +534,27 @@
   function hopYuk(d) {
     var u = (d.kazT - HOP0) / HOPP;
     if (u < 0 || u >= 3) return 0;
-    var f = u - Math.floor(u);
-    return 4 * f * (1 - f) * 120;
+    var f = u - Math.floor(u), mx = Math.max(40, Math.min(100, d.L.hedef.top - 300));   // yüksek platformda kulaklar ekran üstünden taşmasın
+    return 4 * f * (1 - f) * mx;
   }
   function kutlama(d, O, dt) {
-    var H = d.L.hedef, k = Math.floor((d.kazT - HOP0) / HOPP), i;
+    var H = d.L.hedef, k = Math.floor((d.kazT - HOP0) / HOPP), i, mx = (H.ax + H.yx) / 2;
+    function yy(y) { return Math.max(130, y); }   // efektler sahnenin üstünden taşmasın (en yüksek bölümde bile)
     if (k > d.hopK && k >= 0 && k <= 2) {
       d.hopK = k;
       ses(O, 'yay', 0.7); if (k !== 1) ses(O, 'kanguru', 0.5);
-      for (i = 0; i < 5; i++) d.kal.push({ x: H.yx - 55 + (d.rs() - 0.5) * 220, y: H.top - 240 - d.rs() * 70, vx: (d.rs() - 0.5) * 50, t: 0, om: 1.5 + d.rs() * 0.7, s: 0.9 + d.rs() * 0.7 });
-      ef(O, 'kalp', H.yx - 40, H.top - 260, {});
-      parcacik(d, H.yx - 55, H.top - 10, 14, RENK, 380);
-      if (k === 0) ef(O, 'konfeti', H.cx, H.top - 260, {});
-      if (k === 1) { ef(O, 'zipzip', H.yx - 55, H.top - 120, { adet: 9 }); ef(O, 'pirilti', H.cx, H.top - 200, {}); }
+      for (i = 0; i < 5; i++) d.kal.push({ x: mx + (d.rs() - 0.5) * 240, y: yy(H.top - 230) - d.rs() * 40, vx: (d.rs() - 0.5) * 50, t: 0, om: 1.4 + d.rs() * 0.6, s: 0.9 + d.rs() * 0.6 });
+      ef(O, 'kalp', mx, yy(H.top - 290), {});
+      parcacik(d, mx, H.top - 10, 14, RENK, 380);
+      if (k === 0) ef(O, 'konfeti', H.cx, yy(H.top - 260), {});
+      if (k === 1) { ef(O, 'zipzip', mx, H.top - 120, { adet: 9 }); ef(O, 'pirilti', H.cx, yy(H.top - 200), {}); }
       if (k === 2) {
-        ef(O, 'zipzip', H.yx - 120, H.top - 100, { adet: 9 }); ef(O, 'zipzip', H.yx + 10, H.top - 100, { adet: 9 });
-        ef(O, 'konfeti', H.cx, H.top - 280, {}); ef(O, 'havai', H.cx - 130, H.top - 320, { olcek: 1.4 }); ef(O, 'havai', H.cx + 130, H.top - 360, { olcek: 1.4 });
-        try { O.efekt('kazan', H.cx, H.top - 150, {}); } catch (e) {}
+        ef(O, 'zipzip', H.ax - 30, H.top - 100, { adet: 9 }); ef(O, 'zipzip', H.yx + 20, H.top - 100, { adet: 9 });
+        ef(O, 'konfeti', H.cx, yy(H.top - 280), {}); ef(O, 'havai', H.cx - 150, yy(H.top - 320), { olcek: 1.4 }); ef(O, 'havai', H.cx + 150, yy(H.top - 340) + 20, { olcek: 1.4 });
+        try { O.efekt('kazan', H.cx, yy(H.top - 150), {}); } catch (e) {}
       }
     }
-    for (i = d.kal.length - 1; i >= 0; i--) { var q = d.kal[i]; q.t += dt; q.y -= 95 * dt; q.x += q.vx * dt; if (q.t > q.om) d.kal.splice(i, 1); }
+    for (i = d.kal.length - 1; i >= 0; i--) { var q = d.kal[i]; q.t += dt; q.y -= 70 * dt; q.x += q.vx * dt; if (q.t > q.om) d.kal.splice(i, 1); }
   }
   function sallanma(d) { return d.sev ? Math.sin(d.kazT * 11) * 0.028 * Math.min(1, d.kazT * 5) : 0; }
   function salla(ctx, cx, a, f) {
@@ -764,13 +796,13 @@
           kangurCiz(ctx, H.yx, H.top - R * 0.82 - yv, t, { s: 0.82, renk: '#f7c28a', karin: '#fff0dc', sevinc: d.sev, kurdele: '#b9a6ff', hava: d.sev && hy > 3 });
         });
         ctx.restore();
-        if (L.n === 5) yildizCiz(ctx, H.yx + 5, H.top - 205 - Math.sin(t * 3) * 6 - yv * 0.3, 1.5, t);
+        if (L.n === 5) yildizCiz(ctx, H.yx + 5, H.top - 240 - Math.sin(t * 3) * 6 - yv * 0.3, 1.5, t);
         // anne kanguru
         var kx = b.position.x, ky = b.position.y;
         if (d.faz === 'kur') { kx = L.spawn.x; ky = L.spawn.y - tz(d, 'kan'); }
         var anneHava = d.faz === 'calis' && kg.hava;
         if (d.faz === 'kazandi' && d.kz) {   // anne yavrunun yanına gelir, ikisi birlikte zıplar
-          var mp = yumusak(d.kazT / 0.5), tx2 = H.yx - 110, ty2 = H.top - R;
+          var mp = yumusak(d.kazT / 0.5), tx2 = H.ax, ty2 = H.top - R;
           kx = d.kz.x + (tx2 - d.kz.x) * mp; ky = d.kz.y + (ty2 - d.kz.y) * mp - Math.sin(Math.PI * Math.min(1, d.kazT / 0.5)) * 50 - hy;
           anneHava = hy > 3 || d.kazT < 0.5;
           salla(ctx, H.cx, sa, function () { kangurCiz(ctx, kx, ky, t, { joey: true, hava: anneHava, sevinc: true }); });
@@ -794,7 +826,7 @@
           if (hd.kt > 0) {
             var uu = hd.kt, aa = Math.max(0, 1 - uu * 4);
             balonCiz(ctx, bd.x, bd.y, bd.s, hd.tx, hd.ty, hd.tip, t, aa);
-            var f = yumusak(uu / 1.0), hx = bd.x + (hd.tx - bd.x) * f, hy = bd.y + (hd.ty - 30 - bd.y) * f + Math.sin(t * 4) * 4;
+            var f = yumusak(uu / 1.0), hx = bd.x + (hd.fx - bd.x) * f, hy = bd.y + (hd.fy - bd.y) * f + Math.sin(t * 4) * 4;
             kalpCiz(ctx, hx, hy, 1.5 * Math.max(0.001, kolayGeri(Math.min(1, uu / 0.45))));
           } else balonCiz(ctx, bd.x, bd.y, bd.s, hd.tx, hd.ty, hd.tip, t, 1);
         }

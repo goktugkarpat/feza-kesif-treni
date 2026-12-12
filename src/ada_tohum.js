@@ -632,6 +632,14 @@
     }
     var cc = ['#ffffff', '#ffb3d1', '#ffd45c', '#b9a6ff'];
     for (i = 0; i < 26; i++) cicekKucuk(g, vx0 + r() * (vx1 - vx0), 905 + r() * 160, 6 + r() * 2, cc[i % 4]);
+    if (vy1 > 1090) {   // dikey ekran: altta uzayan çayır boş kalmasın (yatayda çizilmez)
+      var ek = Math.round((vy1 - 1080) / 12), gx2, gy2;
+      for (i = 0; i < ek; i++) {
+        gx2 = vx0 + r() * (vx1 - vx0); gy2 = 1080 + r() * (vy1 - 1080);
+        g.strokeStyle = '#5bb53a'; g.lineWidth = 3.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(gx2 - 7, gy2); g.lineTo(gx2 - 9, gy2 - 14); g.moveTo(gx2, gy2); g.lineTo(gx2, gy2 - 18); g.moveTo(gx2 + 7, gy2); g.lineTo(gx2 + 10, gy2 - 13); g.stroke();
+      }
+      for (i = 0; i < ek / 2.2; i++) cicekKucuk(g, vx0 + r() * (vx1 - vx0), 1085 + r() * (vy1 - 1100), 6 + r() * 2, cc[i % 4]);
+    }
     // saman balyaları (kenar şeritlerde / altta)
     saman(g, -120, 1010, 1.25); saman(g, 1730, 1000, 1.15); saman(g, -250, 970, 0.9);
     // minik tarla yolu
@@ -677,8 +685,8 @@
     3: { tur: 'kabak', px: 830, gy: 880, cx: 1300, bulut: { tur: 'yagmur', x: 520, y: 330, gizli: true }, tepsi: [['bulut', 1]], ekili: true, ikon: ['su', 'gunes'], gt: 3.2 },
     4: { tur: 'fasulye', px: 1010, gy: 880, cx: 620, bulut: null, tepsi: [['tohum', 1], ['su', 1]], ekili: false, ikon: ['tohum', 'su', 'gunes'], gt: 3.6,
          kayalik: [[1240, 2700, 430]], P: [[0, 0], [-95, -200], [125, -330], [240, -408]], w: 42, yap: adimYap(), hedef: { x: 1480, y: 430 } },
-    5: { tur: 'kopru', px: 860, gy: 720, cx: 560, bulut: { tur: 'golge', x: 860, y: 350, uyku: true }, tepsi: [['tohum', 1], ['su', 1]], ekili: false, ikon: ['tohum', 'su', 'gunes'], gt: 3.8,
-         kayalik: [[-900, 1090, 720], [1360, 2700, 720]], su: [1090, 1360, 775], P: [[0, 0], [40, -320], [420, -400], [532, 32]], w: 40, yap: koprupYap(), hedef: { x: 1500, y: 720 } }
+    5: { tur: 'kopru', px: 740, gy: 720, cx: 440, bulut: { tur: 'golge', x: 740, y: 300, uyku: true }, rose: 140, bub: { bx: 462, by: 258, mx: 465, my: 380 }, tepsi: [['tohum', 1], ['su', 1]], ekili: false, ikon: ['tohum', 'su', 'gunes'], gt: 3.8,
+         kayalik: [[-900, 970, 720], [1240, 2700, 720]], su: [970, 1240, 775], P: [[0, 0], [40, -320], [420, -400], [532, 32]], w: 40, yap: koprupYap(), hedef: { x: 1410, y: 720 } }
   };
   function cfg(n) { var c = CFG[n] || CFG[1]; c.Y0 = c.gy - 46; return c; }
   function mevcutBoy(d) {   // test/ipucu için bitkinin ucu (mutlak)
@@ -726,7 +734,7 @@
   }
   function hedefKur(d) {
     var cf = d.cf, sag = cf.cx > cf.px;
-    d.h = { tx: cf.cx, ty: cf.gy - 200, bx: cf.cx + (sag ? -70 : 110), by: 330, bs: 2.0, mx: cf.cx + (sag ? -130 : 110), my: 560, ms: 1.0, gx: cf.px, gy: cf.Y0 - 70, gr: 230, bt: 0, re: false, kt: 0 };
+    var bb = cf.bub || {}; d.h = { tx: cf.cx, ty: cf.gy - 200, bx: bb.bx != null ? bb.bx : cf.cx + (sag ? -70 : 110), by: bb.by != null ? bb.by : 330, bs: 2.0, mx: bb.mx != null ? bb.mx : cf.cx + (sag ? -130 : 110), my: bb.my != null ? bb.my : 560, ms: 1.0, gx: cf.px, gy: cf.Y0 - 70, gr: 230, bt: 0, re: false, kt: 0 };
   }
   function balonDurum(h) {
     var bt = h.bt, k, pop = 1;
@@ -743,12 +751,12 @@
     try { var A = global.ARAYUZ, tp = A && A.tepsiNoktasi && A.tepsiNoktasi(tip); tp = tp && O.ekranSahne(tp.x, tp.y); if (tp) return tp; } catch (e) {}
     return { x: 800, y: 1040 };
   }
-  function uzakBulut(d) { return { x: Math.max(570, d.cf.px - 440), y: 320 }; }
+  function uzakBulut(d) { return d.n === 5 ? { x: d.cf.px + 420, y: 230 } : { x: Math.max(570, d.cf.px - 440), y: 320 }; }
   function sulaVar(d) { return d.cf.tepsi.some(function (q) { return q[0] === 'su'; }); }
   // sıradaki doğru hamle (ipucu + ?oto)
   function sonrakiHamle(d, O) {
     var cf = d.cf, b = d.b, yagmur = b && b.tur === 'yagmur';
-    if (d.faz !== 'kur' || d.pour || d.tohumA) return null;
+    if (d.faz !== 'kur' || d.pour || d.tohumA || (b && b.ret)) return null;
     if (!d.ekili) return O.tepsiSayi('th_tohum') > 0 ? { k: 'tep', tip: 'th_tohum', x: cf.px, y: cf.gy - 120 } : null;
     if (d.wet < 0.999) {
       if (sulaVar(d)) return O.tepsiSayi('th_su') > 0 ? { k: 'tep', tip: 'th_su', x: cf.px, y: cf.gy - 170 } : null;
@@ -805,7 +813,7 @@
       d.seg.push(sDur(cx, cy, 1.0, K(function () { ef(O, 'tohum', px, Y0, {}); ef(O, 'pirilti', cx, cy - 200, { adet: 10 }); ses(O, 'civciv', 0.7); ef(O, 'kalp', cx + 30, cy - 260, {}); }), true));
     } else if (n === 4) {
       var gy = cf.gy, Y = cf.Y0, P = cf.P, L = cf.yap, lp = function (i) { var p = bez(P, L[i].f); return [px + p.x + L[i].sd * L[i].len * 0.45, Y + p.y - L[i].wid * 0.57 - 14]; };
-      var a1 = lp(0), a2 = lp(1), a3 = lp(2), a4 = lp(3), top = [px + P[3][0] + 14, Y + P[3][1] + 4], bx = cf.hedef.x - 130, by = top[1];
+      var a1 = lp(0), a2 = lp(1), a3 = lp(2), a4 = lp(3), top = [px + P[3][0] + 14, Y + P[3][1] + 4], bx = cf.hedef.x - 175, by = top[1];
       d.seg.push(sYuru(cf.cx, gy + 12, px - 230, gy + 12, 0.7, K(function () { ses(O, 'civciv', 0.7); ef(O, 'kalp', px - 230, gy - 200, {}); })));
       d.seg.push(sZipla(px - 230, gy + 12, px - 110, gy - 54, 0.45, 70, K(function () { ses(O, 'sicrama', 0.4); })));
       d.seg.push(sYuru(px - 110, gy - 54, px + 8, Y - 2, 0.35));
@@ -818,13 +826,12 @@
       d.seg.push(sDur(bx, by, 1.1, K(function () { ses(O, 'civciv', 0.8); ef(O, 'pirilti', cf.hedef.x, cf.hedef.y - 140, { adet: 12 }); d.ye = 1; })));
       d.seg.push(sDur(bx, by, 1.0, K(function () { ef(O, 'kalp', bx, by - 220, {}); ef(O, 'konfeti', bx, by - 300, { adet: 22 }); ses(O, 'can', 0.6); d.ye = 0; }), true));
     } else {
-      var gy5 = cf.gy, Y5 = cf.Y0, P5 = cf.P, hx = cf.hedef.x - 120;
+      var gy5 = cf.gy, Y5 = cf.Y0, P5 = cf.P, hx = cf.hedef.x - 125;
       var end = [px + P5[3][0] + 24, gy5 - 2];
       d.seg.push(sZipla(cf.cx, gy5 + 12, px - 120, gy5 - 54, 0.5, 80, K(function () { ses(O, 'civciv', 0.7); d.henSev = true; ef(O, 'kalp', cf.hedef.x - 40, gy5 - 230, {}); })));
       d.seg.push(sYuru(px - 120, gy5 - 54, px + 4, Y5 - 2, 0.4));
       d.seg.push(sKemer(P5, px, Y5, 0.02, 1.0, 2.6, K(function () { ses(O, 'zil', 0.6); ef(O, 'yaprak', px + 160, Y5 - 360, { adet: 5, yay: 200 }); })));
-      d.seg.push(sZipla(end[0] - 10, end[1] - 14, end[0] + 40, gy5 + 6, 0.3, 30, K(function () { ses(O, 'sicrama', 0.4); })));
-      d.seg.push(sYuru(end[0] + 40, gy5 + 6, hx, gy5 + 12, 0.6));
+      d.seg.push(sZipla(end[0] - 10, end[1] - 14, hx, gy5 + 12, 0.45, 34, K(function () { ses(O, 'sicrama', 0.4); })));
       d.seg.push(sDur(hx, gy5 + 12, 1.4, K(function () { ses(O, 'civciv', 0.9); ses(O, 'can', 0.6); ef(O, 'kalp', hx + 30, gy5 - 260, {}); ef(O, 'kalp', hx + 90, gy5 - 300, {}); ef(O, 'konfeti', hx + 60, gy5 - 380, { adet: 26 }); d.sarilma = true; }), true));
     }
     d.segT = d.seg.reduce(function (s, q) { return s + q.d; }, 0);
@@ -856,7 +863,7 @@
     } else { try { O.tepsiArtir(el.tip); } catch (e) {} ses(O, 'tik', 0.4); }
   }
   function bulutTut(d, O, x, y) {
-    var b = d.b; if (!b || b.gizli || d.faz !== 'kur' || b.kilit) return false;
+    var b = d.b; if (!b || b.gizli || b.ret || d.faz !== 'kur' || b.kilit) return false;
     var dx = (x - b.x) / 215, dy = (y - b.y) / 140;
     if (dx * dx + dy * dy > 1) return false;
     b.tut = true; b.ox = b.x - x; b.oy = b.y - y; b.wig = d.t; ses(O, 'al', 0.5); elDurdur(d, O);
@@ -929,6 +936,34 @@
     c.restore();
   }
 
+  /* Feza'nın ayak noktası (sahne uzayı): oyun.js/feza.js yerleşiminin aynısı. 75'te çocuk taş duvarın önünde asılı kalmasın diye altına çimenli bir çıkıntı çizilir. */
+  function fezaAyak(O) {
+    var k = O.kamera(), s = k.s, x, y, boy;
+    if (k.dikey) {
+      var bf = Math.max(90, Math.min(k.eh * 0.115, k.ew * 0.2)), sf = bf / 330;
+      y = k.eh - k.tepsi - Math.max(4, k.eh * 0.004); x = Math.max(bf * 0.3 + 6, k.ew * 0.045);
+      return { x: (x - k.ox) / s, y: (y - k.oy) / s, px: 1 / s };
+    }
+    boy = Math.min(330 * s, k.eh * 0.4); x = k.ox + 170 * s; y = k.oy + 975 * s;
+    var yr = boy * 0.3; x = Math.max(yr + 6, Math.min(k.ew - yr - 6, x)); y = Math.min(y, k.eh - 6); if (y - boy < 6) y = boy + 6;
+    return { x: (x - k.ox) / s, y: (y - k.oy) / s, px: 1 / s };
+  }
+  function cimCikinti(c, f) {
+    var u = f.px, w = 118 * u, h = 30 * u, x = f.x - w, y = f.y - 4 * u, i, g;
+    c.save(); c.lineJoin = 'round';
+    c.fillStyle = 'rgba(43,74,107,0.14)'; c.beginPath(); c.ellipse(f.x, y + h + 3 * u, w * 1.02, 6 * u, 0, 0, TAU); c.fill();
+    g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#f1cf9f'); g.addColorStop(1, '#e2a974');
+    yuv(c, x, y, w * 2, h, 12 * u); c.fillStyle = g; c.fill();
+    c.save(); yuv(c, x, y, w * 2, h, 12 * u); c.clip();
+    c.fillStyle = '#9be37a'; c.fillRect(x - 4 * u, y - 2 * u, w * 2 + 8 * u, 12 * u);
+    for (i = 0; i < 8; i++) { c.beginPath(); c.arc(x + (i + 0.5) * w * 2 / 8, y + 10 * u, 9 * u, 0, Math.PI); c.fill(); }
+    c.fillStyle = 'rgba(255,255,255,0.4)'; yuv(c, x + 16 * u, y + 2 * u, w * 2 - 32 * u, 3.4 * u, 1.7 * u); c.fill();
+    c.restore();
+    yuv(c, x, y, w * 2, h, 12 * u); c.lineWidth = 3.6 * u; c.strokeStyle = KON; c.stroke();
+    cicekKucuk(c, f.x - w * 0.78, y + 1 * u, 6.5 * u, '#ffb3d1'); cicekKucuk(c, f.x + w * 0.76, y + 1 * u, 6.5 * u, '#ffffff');
+    c.restore();
+  }
+
   /* ------------------------------------------------------------ ADA */
   var AKT = 1;
   var ADA = {
@@ -957,7 +992,7 @@
       { adNo: 2, ikon: function (c, r) { try { bolumIkon(c, r, 2); } catch (e) { hata('ikon', e); } }, ad: 'Güneş lazım', sesler: { giris: 'tohum2_giris', ogret: 'tohum2_ogret', ipucu: 'tohum2_ipucu', bitis: 'tohum2_bitis' }, yerGoster: true, ipucuSonra: 1, dikeyOdak: { x0: 430, x1: 1560 } },
       { adNo: 3, ikon: function (c, r) { try { bolumIkon(c, r, 3); } catch (e) { hata('ikon', e); } }, ad: 'Yağmur bulutu', sesler: { giris: 'tohum3_giris', ogret: 'tohum3_ogret', ipucu: 'tohum3_ipucu', bitis: 'tohum3_bitis' }, yerGoster: false, ipucuSonra: 2, dikeyOdak: { x0: 430, x1: 1560 } },
       { adNo: 4, ikon: function (c, r) { try { bolumIkon(c, r, 4); } catch (e) { hata('ikon', e); } }, ad: 'Fasulye merdiveni', sesler: { giris: 'tohum4_giris', ogret: 'tohum4_ogret', ipucu: 'tohum4_ipucu', bitis: 'tohum4_bitis' }, yerGoster: false, ipucuSonra: 2, dikeyOdak: { x0: 450, x1: 1640 } },
-      { adNo: 5, ikon: function (c, r) { try { bolumIkon(c, r, 5); } catch (e) { hata('ikon', e); } }, ad: 'Fasulye köprüsü', sesler: { giris: 'tohum5_giris', ogret: 'tohum5_ogret', ipucu: 'tohum5_ipucu', bitis: 'tohum5_bitis' }, yerGoster: false, ipucuSonra: 2, dikeyOdak: { x0: 420, x1: 1740 } }
+      { adNo: 5, ikon: function (c, r) { try { bolumIkon(c, r, 5); } catch (e) { hata('ikon', e); } }, ad: 'Fasulye köprüsü', sesler: { giris: 'tohum5_giris', ogret: 'tohum5_ogret', ipucu: 'tohum5_ipucu', bitis: 'tohum5_bitis' }, yerGoster: false, ipucuSonra: 2, dikeyOdak: { x0: 260, x1: 1730 } }
     ],
 
     baslat: function (n, O) {
@@ -986,7 +1021,17 @@
         // bulut: gölge / yağmur
         var over = b && !b.gizli ? Math.abs(b.x - cf.px) < 170 : false, yagOver = b && !b.gizli && b.tur === 'yagmur' && Math.abs(b.x - cf.px) < 150;
         if (b && d.commit && !d.sonYapildi) { b.kilit = true; if (b.tut) b.tut = false; }
-        if (b && b.kilit && Math.abs(b.x - cf.px) < 360) { var sd = b.x <= cf.px ? -1 : 1, gx = cl(cf.px + sd * 420, 570, 1540); b.x += (gx - b.x) * Math.min(1, dt * 2.4); b.y += (300 - b.y) * Math.min(1, dt * 2); }
+        if (b && b.kilit && Math.abs(b.x - cf.px) < 360) { var sd = d.n === 5 ? 1 : (b.x <= cf.px ? -1 : 1), gx = cl(cf.px + sd * 420, 570, 1540); b.x += (gx - b.x) * Math.min(1, dt * 2.4); b.y += ((d.n === 5 ? 226 : 300) - b.y) * Math.min(1, dt * 2); }
+        // 73: yağmur bulutu yatağa gelmeden bırakılırsa birkaç saniye sonra yumuşakça tepsiye döner
+        if (b && b.tur === 'yagmur') {
+          if (b.ret) {
+            b.ret.t += dt;
+            if (b.ret.t >= 0.5) { b.ret = null; b.gizli = true; b.away = 0; try { O.tepsiArtir('th_bulut'); } catch (e) {} ses(O, 'tik', 0.4); }
+          } else if (!b.gizli && !b.tut && !yagOver && d.wet < 0.999 && d.faz === 'kur' && !d.otoOn && !d.otoA && !d.el) {
+            b.away = (b.away || 0) + dt;
+            if (b.away > 3.4) { var tk = tepsiKonum(O, 'th_bulut'); b.ret = { t: 0, x0: b.x, y0: b.y, tx: tk.x, ty: tk.y - 20 }; ses(O, 'yay', 0.3); }
+          } else b.away = 0;
+        }
         d.golgeli = over; d.gunesAcik = !over;
         d.golgeA += ((over ? 1 : 0) - d.golgeA) * Math.min(1, dt * 5);
         d.sunA += ((over ? 0 : 1) - d.sunA) * Math.min(1, dt * 5);
@@ -1058,8 +1103,9 @@
         if (cf.kayalik) cf.kayalik.forEach(function (k) {
           kayalik(c, k[0], k[1], k[2], t);
           for (var q = 0; q < 6; q++) { var fx = (k[0] < 0 ? 140 : k[0] + 70) + q * 170; if (fx < Math.min(k[1], 1560) - 40) cicekKucuk(c, fx, k[2] - 4, 7, ['#ffffff', '#ffb3d1', '#ffd45c'][q % 3]); }
-          if (k[0] > 1000) calilik(c, 1610, k[2] + 2, 1.0);
+          if (k[0] > 1000) calilik(c, d.n === 5 ? 1522 : 1610, k[2] + 2, 1.0);
         });
+        if (d.n === 5) { try { cimCikinti(c, fezaAyak(O)); } catch (e) { hata('cikinti', e); } }
         // 2) hedef (sepet / tavuk + yuva)
         if (d.n === 4) {
           var hd = cf.hedef; sepet(c, hd.x, hd.y, 1.0, t, d.sepetSev || d.ye);
@@ -1111,19 +1157,21 @@
         var okk = { dir: ck.dir, z: ck.z, look: ck.look, sev: ck.sev, egim: ck.egim, sq: ck.sq, agiz: ck.agiz, ph: 0.3, kapali: false };
         if (d.ye) { okk.agiz = 0.9 * Math.max(0, Math.sin(t * 16)); okk.z = Math.abs(Math.sin(t * 8)) * 9; }
         civciv(c, ck.x, ck.y, 1.55, t, okk);
-        // 8) bulut + yağmur
-        if (b && !b.gizli) {
-          var bw = t - b.wig, bwig = bw < 0.7 ? Math.sin(bw * 18) * 0.05 * (1 - bw / 0.7) : 0, by = b.y + (b.tut ? 0 : Math.sin(t * 1.3 + 1) * 6);
-          if (b.tur === 'yagmur') { var yOver = Math.abs(b.x - px) < 150, yE = yOver ? Y0 - 20 : gy - 4; yagmurCiz(c, b.x, by + 80, yE, t, 0.85); if (yOver && d.wet < 0.999) { c.fillStyle = 'rgba(124,198,238,0.5)'; c.beginPath(); c.ellipse(px, Y0 - 8, 110, 8, 0, 0, TAU); c.fill(); } }
-          c.save(); c.translate(b.x, by); c.rotate(bwig); bulut(c, 0, 0, 1.0, t, { tur: b.tur, tut: b.tut, uyku: b.uyku }); c.restore();
-        }
-        // 9) düşünce balonu
+        // 9) düşünce balonu (bulutun arkasında kalır)
         if (d.h) {
           var bd = balonDurum(d.h), ic = balonIcerik(d.n, t);
           if (d.h.kt > 0) {
             var u2 = d.h.kt, al = Math.max(0, 1 - u2 * 4);
             balonCiz(c, bd.x, bd.y, bd.s, d.h.tx, d.h.ty, t, al, ic);
           } else if (d.faz === 'kur' || d.faz === 'buyu') balonCiz(c, bd.x, bd.y, bd.s, d.h.tx, d.h.ty, t, 1, ic);
+        }
+        // 8) bulut + yağmur
+        if (b && !b.gizli) {
+          var bw = t - b.wig, bwig = bw < 0.7 ? Math.sin(bw * 18) * 0.05 * (1 - bw / 0.7) : 0, by = b.y + (b.tut ? 0 : Math.sin(t * 1.3 + 1) * 6);
+          var rbx = b.x, rby = by, rsc = 1, ral = 1;
+          if (b.ret) { var ru = es(b.ret.t / 0.5); rbx = lerp(b.ret.x0, b.ret.tx, ru); rby = lerp(b.ret.y0, b.ret.ty, ru); rsc = 1 - 0.68 * ru; ral = 1 - 0.6 * ru; }
+          if (b.tur === 'yagmur' && !b.ret) { var yOver = Math.abs(b.x - px) < 150, yE = yOver ? Y0 - 20 : gy - 4; yagmurCiz(c, b.x, by + 80, yE, t, 0.85); if (yOver && d.wet < 0.999) { c.fillStyle = 'rgba(124,198,238,0.5)'; c.beginPath(); c.ellipse(px, Y0 - 8, 110, 8, 0, 0, TAU); c.fill(); } }
+          c.save(); c.globalAlpha = ral; c.translate(rbx, rby); c.scale(rsc, rsc); c.rotate(bwig); bulut(c, 0, 0, 1.0, t, { tur: b.tur, tut: b.tut, uyku: b.uyku }); c.restore();
         }
         // 10) sulama kabı animasyonu
         if (d.pour) kapAnim(c, d, t);
@@ -1189,7 +1237,7 @@
   function kapAnim(c, d, t) {
     var cf = d.cf, p = d.pour, pt = p.t, ang = -0.62, s = 1.4, offx = -118 * s, offy = -58 * s;
     var ca = Math.cos(-0.62), sa = Math.sin(-0.62), rx = offx * ca - offy * sa, ry = offx * sa + offy * ca;
-    var rose = { x: cf.px - 6, y: cf.Y0 - 250 }, tgt = { x: rose.x - rx, y: rose.y - ry };
+    var rose = { x: cf.px - 6, y: cf.Y0 - (cf.rose || 250) }, tgt = { x: rose.x - rx, y: rose.y - ry };
     var fly = es(pt / 0.4), til = es((pt - 0.4) / 0.3), geri = es((pt - 1.9) / 0.5);
     var x = lerp(p.x0, tgt.x, fly), y = lerp(p.y0, tgt.y, fly) - Math.sin(Math.PI * fly) * 40, a = ang * til * (1 - geri) - 0.08 * (1 - til);
     y -= geri * 120; x += geri * 60;

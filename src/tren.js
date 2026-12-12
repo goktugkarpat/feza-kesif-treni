@@ -233,7 +233,7 @@
     var VW = W / s, VH = H / s;
     S = s;
     var tr = portrait ? 0.42 : 0.5, R = portrait ? 72 : 88;
-    var ctrl = [], isl = [], ci = [], i, off, cs0 = 190;
+    var ctrl = [], isl = [], ci = [], i, off, cs0 = 190, okSlot = null;
     if (n <= 6) {   // 6 ada: tek sıra (yatay) / iki sütunlu yılan (dikey)
       if (!portrait) {
         var fx = [0.10, 0.255, 0.41, 0.565, 0.72, 0.915], ys = [545, 450, 548, 450, 548, 470];
@@ -254,7 +254,7 @@
     } else if (!portrait) {   // 7-10 ada, yatay: iki sıra. Üst sıra soldan sağa, alt sıra sağdan sola; ray sağda U ile döner
       var xsL = [0.09, 0.27, 0.45, 0.63, 0.82].map(function (f) { return f * VW; });
       tr = 0.42; R = Math.min(68, (xsL[1] - xsL[0]) * 0.4); off = R * 2.5; cs0 = 168;
-      var sA = 285, sB = 585, xr = VW - 46, hh = sB - sA;
+      var sA = 300, sB = 600, xr = VW - 46, hh = sB - sA;
       ctrl.push({ x: -900, y: sA }, { x: -450, y: sA }, { x: -150, y: sA });
       for (i = 0; i < n; i++) {
         var col = i < 5 ? i : 9 - i, yy = i < 5 ? sA : sB;
@@ -277,6 +277,8 @@
         ci.push(ctrl.length); isl.push({ sx: xsP[colP], sy: yP }); ctrl.push({ x: xsP[colP], y: yP });
       }
       var rwL = Math.floor((n - 1) / 4), sg = rwL % 2 ? -1 : 1;
+      var mL = n - 4 * (rowsN - 1);   // son sıradaki ada sayısı; boş yuvaların ortası = deniz oku için (adalardan uzak, ilk satırdan ayrı)
+      if (mL < 4) { var fr = []; for (var fc = 0; fc < 4; fc++) if (rwL % 2 ? fc <= 3 - mL : fc >= mL) fr.push(xsP[fc]); if (fr.length) okSlot = { x: fr.reduce(function (a, b) { return a + b; }, 0) / fr.length, y: isl[n - 1].sy - off }; }
       var yL = isl[n - 1].sy; if (sg > 0) ctrl.push({ x: VW + 150, y: yL }, { x: VW + 450, y: yL }, { x: VW + 900, y: yL }); else ctrl.push({ x: -150, y: yL }, { x: -450, y: yL }, { x: -900, y: yL });
     }
     var N = 28, px = [], py = [], cum = [], idxOf = [];
@@ -294,13 +296,14 @@
     var sIsl = []; for (i = 0; i < n; i++) sIsl.push(cum[idxOf[ci[i]]]);
     var cs = Math.min(cs0, (VW - 140) / 5.5), pw = cs * 5.5 + 100, ph = cs + 150;
     L = { W: W, H: H, s: s, VW: VW, VH: VH, n: n, deniz: deniz, b0: deniz * 10, portrait: portrait, tr: tr, R: R, px: px, py: py, cum: cum, total: cum[cum.length - 1], isl: isl, sIsl: sIsl, sBas: cum[idxOf[2]],
-      panel: { cs: cs, w: pw, h: ph, x: (VW - pw) / 2, y: VH - ph - 16, gap: cs * 0.1 }, kartKonum: [] };
+      panel: { cs: cs, w: pw, h: ph, x: (VW - pw) / 2, y: VH - ph - 16, gap: cs * 0.1 }, kartKonum: [], okSlot: okSlot };
     for (i = 0; i < n; i++) { isl[i].ix = isl[i].sx; isl[i].iy = isl[i].sy - off; isl[i].s = sIsl[i]; }
     // deniz geçiş oku (≥70 pt, alt kenar kuralı: alttaki 64 px + güvenli alana konmaz). Yatayda alt köşede, dikeyde üst köşede (panel altta olduğundan).
     if (denizSay() > 1) {
         var dp = Math.min(global.devicePixelRatio || 1, 2.5), yas = Math.max(64 * dp, (global.ARAYUZ && ARAYUZ.altYasakPx ? (+ARAYUZ.altYasakPx() || 0) : 0)) / s;
         var okR = Math.max(50, 46 / s), ileri = deniz === 0;
-        if (portrait) L.ok = { x: ileri ? VW - okR - 26 : okR + 26, y: okR + 26 + 8 * dp / s, r: okR, d: ileri ? 1 : 0, yon: ileri ? 1 : -1 };
+        if (portrait && okSlot) L.ok = { x: okSlot.x, y: okSlot.y, r: okR * 1.08, d: ileri ? 1 : 0, yon: ileri ? 1 : -1 };   // dikey: alttaki boş ada yuvasında (adalara binmez)
+        else if (portrait) L.ok = { x: ileri ? VW - okR - 26 : okR + 26, y: okR + 26 + 8 * dp / s, r: okR, d: ileri ? 1 : 0, yon: ileri ? 1 : -1 };
         else L.ok = { x: ileri ? VW - okR - 30 : okR + 30, y: VH - yas - okR - 22, r: okR, d: ileri ? 1 : 0, yon: ileri ? 1 : -1 };
         L.ok.d = deniz === 0 ? 1 : deniz - 1;
     } else L.ok = null;
@@ -315,9 +318,9 @@
     return { x: L.px[a] + tx * d, y: L.py[a] + ty * d, tx: tx, ty: ty };
   }
   function trenYerlestir(c, p, tr, fn) {
-    var f = p.tx >= 0 ? 1 : -1;
-    var th = clamp(Math.atan2(f * p.ty, Math.abs(p.tx)), -0.9, 0.9);
-    c.save(); c.translate(p.x, p.y); c.rotate(th); c.scale(f * tr, tr); fn(c); c.restore();
+    var sg = p.tx >= 0 ? 1 : -1, f = clamp(p.tx / 0.62, -1, 1);   // dik yola yaklaşınca yan yüz yumuşakça daralıp öbür yana döner (ani ayna çevirmesi yok)
+    var th0 = Math.atan2(sg * p.ty, Math.abs(p.tx)), th = 0.26 * Math.tanh(th0 / 0.26);   // dik yolda gövde dışarı yatmasın: eğim yumuşakça en çok ~0.26 rad (15°)
+    c.save(); c.translate(p.x, p.y); c.rotate(th); c.scale(Math.max(Math.abs(f), 0.45) * sg * tr, tr); fn(c); c.restore();
   }
 
   // ---------------------------------------------------------------- arka planlar
@@ -423,9 +426,13 @@
       c.fillStyle = g; c.fillRect(0, 0, VW, VH);
       if (D2) {   // uzakta büyük soluk gökkuşağı (adaların arkasında)
         var gc = ['#ff8a8a', '#ffb27a', '#ffe27a', '#9fe3a0', '#8fd3f4', '#a9a6f5', '#d9a8f0'], gcx = VW * 0.5, gcy = L.portrait ? VH * 0.5 : VH * 0.72, gR = L.portrait ? VW * 0.47 : Math.min(VW * 0.4, 560);
-        c.lineCap = 'butt'; c.globalAlpha = 0.34;
-        for (i = 0; i < 7; i++) { c.beginPath(); c.arc(gcx, gcy, gR - i * 24, Math.PI, 0); c.lineWidth = 25; c.strokeStyle = gc[i]; c.stroke(); }
-        c.globalAlpha = 1;
+        var rq = S * 1.15, rb = tuval(VW * rq, VH * rq), rc = rb.getContext('2d'); rc.scale(rq, rq);   // uçları denize karışsın: alta doğru silinen yumuşak gökkuşağı (sert kesik yok)
+        rc.lineCap = 'butt';
+        for (i = 0; i < 7; i++) { rc.beginPath(); rc.arc(gcx, gcy, gR - i * 24, Math.PI, 0); rc.lineWidth = 25; rc.strokeStyle = gc[i]; rc.stroke(); }
+        rc.globalCompositeOperation = 'destination-in';
+        var rg2 = rc.createLinearGradient(0, gcy - gR, 0, gcy + 6); rg2.addColorStop(0, 'rgba(0,0,0,1)'); rg2.addColorStop(0.55, 'rgba(0,0,0,1)'); rg2.addColorStop(1, 'rgba(0,0,0,0)');
+        rc.fillStyle = rg2; rc.fillRect(0, 0, VW, VH);
+        c.globalAlpha = 0.34; c.drawImage(rb, 0, 0, VW, VH); c.globalAlpha = 1;
       }
       for (i = 0; i < L.n; i++) {   // tek yumuşak sığ su halkası
         var is = L.isl[i]; c.beginPath(); c.ellipse(is.ix, is.iy + 10, L.R * 1.75, L.R * 1.5, 0, 0, TAU); c.fillStyle = D2 ? 'rgba(240,236,255,.6)' : 'rgba(225,252,250,.55)'; c.fill();
@@ -440,7 +447,10 @@
         var bx = (0.2 + i * 0.3 + R() * 0.1) * VW, by = L.portrait ? VH * (0.05 + i * 0.05) : VH * (0.8 + (i % 2) * 0.04);
         if (L.portrait) { bx = [0.47, 0.54, 0.5][i] * VW; by = [VH * 0.36, VH * 0.45, VH * 0.6][i]; }
         if (!L.portrait && i === 1) by = VH * 0.07;
-        if (L.n > 6) { bx = (L.portrait ? [0.12, 0.5, 0.88] : [0.15, 0.5, 0.85])[i] * VW; by = L.portrait ? VH * (0.93 + i * 0.01) : VH * (0.9 + (i % 2) * 0.04); }
+        if (L.n > 6) {   // yelkenliler panelin ve deniz okunun ARKASINA düşmesin: yalnız boş deniz köşelerinde
+          if (i > 1 || (L.portrait && !L.okSlot)) continue;
+          if (L.portrait) { if (i === 0) continue; bx = 0.92 * VW; by = L.okSlot.y - 4; } else { bx = [0.05, 0.1][i] * VW; by = VH * [0.84, 0.94][i]; }
+        }
         c.save(); c.translate(bx, by); c.scale(0.75, 0.75);
         c.beginPath(); c.moveTo(-36, 0); c.lineTo(36, 0); c.lineTo(26, 20); c.lineTo(-26, 20); c.closePath(); dolgu(c, ['#ff8a7a', '#ffd45c', '#b9a6ff'][i % 3], 4);
         c.strokeStyle = DK; c.lineWidth = 4; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -64); c.stroke();
@@ -1100,16 +1110,16 @@
       c.beginPath(); c.arc(dx, dy, 10, 0, TAU); dolgu(c, bitti ? '#ffcf3a' : 'rgba(255,255,255,.7)', 4);
     }
     if (adaTamam(ai, kz)) {
-      yildiz(c, R * 0.78, -R * 0.78, R * 0.34, true);
-      var fx = -R * 0.74, fy = -R * 0.06, fh = R * 0.95, fw = R * 0.62, fh2 = R * 0.38;   // dalgalanan bayrak
+      yildiz(c, R * 1.0, -R * 0.52, R * 0.3, true);   // rozet ve bayrak ilerleme noktalarının (R*1.42 yayı) altında kalır, onlara değmez
+      var fx = -R * 0.98, fy = R * 0.12, fh = R * 0.72, fw = R * 0.56, fh2 = R * 0.34;   // dalgalanan bayrak
       c.lineCap = 'round'; c.strokeStyle = DK; c.lineWidth = 9; c.beginPath(); c.moveTo(fx, fy); c.lineTo(fx, fy - fh); c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 4; c.stroke();
       c.beginPath(); c.arc(fx, fy - fh, 8, 0, TAU); dolgu(c, '#ffd23f', 3);
       c.beginPath(); var n = 10, k2, wx, wy;
-      for (k2 = 0; k2 <= n; k2++) { wx = fx + 4 + fw * k2 / n; wy = fy - fh + 6 + Math.sin(t * 6 - k2 * 0.7 + ai) * 6 * (k2 / n); c[k2 ? 'lineTo' : 'moveTo'](wx, wy); }
-      for (k2 = n; k2 >= 0; k2--) { wx = fx + 4 + fw * k2 / n; wy = fy - fh + 6 + fh2 + Math.sin(t * 6 - k2 * 0.7 + ai) * 6 * (k2 / n); c.lineTo(wx, wy); }
+      for (k2 = 0; k2 <= n; k2++) { wx = fx - 4 - fw * k2 / n; wy = fy - fh + 6 + Math.sin(t * 6 - k2 * 0.7 + ai) * 6 * (k2 / n); c[k2 ? 'lineTo' : 'moveTo'](wx, wy); }
+      for (k2 = n; k2 >= 0; k2--) { wx = fx - 4 - fw * k2 / n; wy = fy - fh + 6 + fh2 + Math.sin(t * 6 - k2 * 0.7 + ai) * 6 * (k2 / n); c.lineTo(wx, wy); }
       c.closePath(); dolgu(c, adaRenk(ai), 4);
-      c.save(); c.clip(); c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(fx, fy - fh + 4 + fh2 * 0.15, fw + 10, fh2 * 0.28); c.restore();
-      yildiz(c, fx + fw * 0.42, fy - fh + 6 + fh2 * 0.5 + Math.sin(t * 6 - 3 + ai) * 3, fh2 * 0.26, true);
+      c.save(); c.clip(); c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(fx - fw - 10, fy - fh + 4 + fh2 * 0.15, fw + 10, fh2 * 0.28); c.restore();
+      yildiz(c, fx - fw * 0.42, fy - fh + 6 + fh2 * 0.5 + Math.sin(t * 6 - 3 + ai) * 3, fh2 * 0.26, true);
     }
     c.restore();
   }
@@ -1312,6 +1322,51 @@
     }
     c.restore();
   }
+  // ---- alt boşluk süsü: panel kapalıyken (ilk açılış, tren yolda, ara kutlama) alttaki açık denizde zıplayan yunus + yüzen balıklar
+  function denizCanli(c, t) {
+    var a = 1 - ease(D.panelP); if (a <= 0.01 || !L.panel) return;
+    var VW = L.VW, VH = L.VH, y0 = L.panel.y + 40, y1 = VH - 36, su = y0 + (y1 - y0) * 0.58, i, D2 = L.deniz === 1;
+    c.save(); c.globalAlpha = a;
+    // balıklar (suyun içinde, hafifçe soluk)
+    for (i = 0; i < 3; i++) {
+      var sp = 26 + i * 9, dir = i % 2 ? -1 : 1, spn = VW * 0.8 + 200, fx = ((t * sp * dir + i * 410) % spn + spn) % spn + VW * 0.2 - 100, fy = su + 40 + i * 38 + Math.sin(t * 1.3 + i * 2) * 8;
+      var kol = ['#ffb27a', '#ffd45c', '#ff8aa8'][i];
+      c.save(); c.translate(fx, fy); c.scale(dir * 0.9, 0.9); c.globalAlpha = a * 0.92;
+      var sw = Math.sin(t * 7 + i) * 0.28;
+      c.save(); c.translate(-20, 0); c.rotate(sw); c.beginPath(); c.moveTo(4, 0); c.lineTo(-18, -13); c.lineTo(-18, 13); c.closePath(); dolgu(c, kol, 3.5); c.restore();
+      c.beginPath(); c.ellipse(0, 0, 25, 15, 0, 0, TAU); dolgu(c, kol, 3.5);
+      c.beginPath(); c.ellipse(-3, -6, 11, 4, -0.2, 0, TAU); c.fillStyle = 'rgba(255,255,255,.6)'; c.fill();
+      c.beginPath(); c.arc(13, -3, 3.4, 0, TAU); c.fillStyle = DK; c.fill();
+      c.restore();
+    }
+    // yunus: yaklaşık 6.5 sn'de bir yay çizerek suya dalıp çıkar
+    var T = 6.5, k = Math.floor(t / T), u = (t - k * T) / T, ju = u / 0.5;
+    var x0 = VW * (0.16 + 0.5 * ((k * 0.37) % 1)), dr = k % 2 ? -1 : 1, wd = 300, hh = Math.min(120, (su - y0) * 1.5 + 40);
+    if (ju >= 0 && ju <= 1) {
+      var xx = x0 + dr * wd * (ju - 0.5), yy = su + 50 - (hh + 50) * 4 * ju * (1 - ju), vy = -(hh + 50) * 4 * (1 - 2 * ju), ang = Math.atan2(vy, wd);
+      c.save(); c.beginPath(); c.rect(0, 0, VW, su + 2); c.clip();
+      c.translate(xx, yy); c.scale(dr, 1); c.rotate(ang); c.scale(1.15, 1.15);
+      var dk = D2 ? '#a99be8' : '#6fb6ff';
+      c.save(); c.translate(-58, 4); c.rotate(Math.sin(t * 9) * 0.25); c.beginPath(); c.moveTo(6, 0); c.quadraticCurveTo(-14, -6, -26, -22); c.quadraticCurveTo(-18, -2, -22, 0); c.quadraticCurveTo(-18, 2, -26, 22); c.quadraticCurveTo(-14, 6, 6, 0); c.closePath(); dolgu(c, dk, 3.5); c.restore();
+      c.beginPath(); c.moveTo(-12, -18); c.quadraticCurveTo(-6, -40, 10, -34); c.quadraticCurveTo(2, -26, 6, -16); c.closePath(); dolgu(c, dk, 3.5);   // sırt yüzgeci
+      c.beginPath(); c.ellipse(0, 0, 62, 23, 0, 0, TAU); dolgu(c, dk, 3.5);
+      c.beginPath(); c.ellipse(8, 8, 46, 11, 0.05, 0, Math.PI); c.fillStyle = '#e9f6ff'; c.fill();
+      c.beginPath(); c.ellipse(60, 6, 17, 7, 0.1, 0, TAU); dolgu(c, dk, 3.5);   // gaga
+      c.beginPath(); c.ellipse(-10, -11, 28, 5, -0.05, 0, TAU); c.fillStyle = 'rgba(255,255,255,.55)'; c.fill();
+      c.beginPath(); c.arc(38, -5, 4.2, 0, TAU); c.fillStyle = DK; c.fill(); c.beginPath(); c.arc(39.4, -6.4, 1.4, 0, TAU); c.fillStyle = '#fff'; c.fill();
+      c.beginPath(); c.moveTo(48, 8); c.quadraticCurveTo(54, 12, 60, 9); c.lineWidth = 2.6; c.strokeStyle = DK; c.lineCap = 'round'; c.stroke();   // gülümseme
+      c.beginPath(); c.ellipse(10, 14, 12, 5, 0.6, 0, TAU); dolgu(c, dk, 3);   // yan yüzgeç
+      c.restore();
+    }
+    // su sıçrama halkaları (dalış ve çıkış noktası)
+    [[0, x0 - dr * wd * 0.5], [0.5, x0 + dr * wd * 0.5]].forEach(function (q) {
+      var rv = (u - q[0]) / 0.3;
+      if (rv < 0 || rv > 1) return;
+      c.globalAlpha = a * (1 - rv) * 0.85; c.lineWidth = 4; c.strokeStyle = '#fff';
+      for (var r = 0; r < 2; r++) { var rr2 = clamp(rv - r * 0.22, 0, 1); if (rr2 <= 0) continue; c.beginPath(); c.ellipse(q[1], su + 2, 14 + rr2 * 60, 4 + rr2 * 14, 0, 0, TAU); c.stroke(); }
+    });
+    c.restore();
+  }
   function haritaCiz(c, t) {
     if (!D.hazir) haritaBaslat(t);
     var VW = L.VW, VH = L.VH;
@@ -1326,6 +1381,7 @@
     haritaGuncelle(t);
     var kz = kazanilan(); D.kz = kz;
     if (D.yeniNo && !D.yeniT && D.panelP > 0.05) D.yeniT = t + 0.35;
+    denizCanli(c, t);
     for (var i = 0; i < L.n; i++) adaCiz(c, L.b0 + i, t, kz);
     var tr = L.tr, ang = D.s / (36 * tr), vs = vagonSirasi(kz), liste = denizListe(vs.slice(0, Math.min(D.gor, vs.length)), L.deniz);
     vagonlariCiz(c, D.s, tr, liste, ang);
@@ -1415,15 +1471,21 @@
     c.clip(); var R = MF.rnd(4141 + d);
     for (var i = 0; i < 26; i++) { var bx = x0 + R() * Wb, by = R() * VH, br = 10 + R() * 22; c.beginPath(); c.arc(bx + Math.sin(t * 1.5 + i) * 8, by, br, 0, TAU); c.fillStyle = 'rgba(255,255,255,.28)'; c.fill(); c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.7)'; c.stroke(); }
     for (i = 0; i < 10; i++) { c.save(); c.translate(x0 + R() * Wb, R() * VH); c.rotate(t * 0.5 + i); yildizYol(c, 0, 0, 14 + R() * 12, 0.45); c.fillStyle = '#fff'; c.globalAlpha = 0.85; c.fill(); c.restore(); }
-    if (d === 1) { c.globalAlpha = 0.5; var gc = ['#ff8a8a', '#ffb27a', '#ffe27a', '#9fe3a0', '#8fd3f4', '#a9a6f5', '#d9a8f0']; for (i = 0; i < 7; i++) { c.beginPath(); c.arc(cx, VH * 0.62, Math.min(VW, VH) * 0.42 - i * 22, Math.PI, 0); c.lineWidth = 22; c.strokeStyle = gc[i]; c.lineCap = 'butt'; c.stroke(); } c.globalAlpha = 1; }
+    if (d === 1) { c.globalAlpha = 0.5; var gc = ['#ff8a8a', '#ffb27a', '#ffe27a', '#9fe3a0', '#8fd3f4', '#a9a6f5', '#d9a8f0']; var rcy = VH * 0.62, rR = Math.min(VW, VH) * 0.42;
+      for (i = 0; i < 7; i++) {   // uçları yumuşakça silinir (sert yatay kesik yok)
+        var rgb = hexRgb(gc[i]), rg = c.createLinearGradient(0, rcy - rR, 0, rcy), rs = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',';
+        rg.addColorStop(0, rs + '1)'); rg.addColorStop(0.55, rs + '1)'); rg.addColorStop(1, rs + '0)');
+        c.beginPath(); c.arc(cx, rcy, rR - i * 22, Math.PI, 0); c.lineWidth = 22; c.strokeStyle = rg; c.lineCap = 'butt'; c.stroke();
+      } c.globalAlpha = 1; }
     c.restore();
   }
   function araCiz(c, t) {   // 50. bölüm sonrası: "yeni deniz açıldı" — yazısız resim kartı (köprü + yeni deniz)
     var T = t - AK.t0, VW = L.VW, VH = L.VH, out = AK.git ? 1 - ease((t - AK.gitT) / 0.4) : 1;
     if (out <= 0 || T < 0) return;
-    var pop = bounce(clamp((T - 0.3) / 0.9, 0, 1)), kk = L.portrait ? 0.78 : 1, cx = VW / 2, cy = L.portrait ? VH * 0.3 : VH * 0.42, pu = 1 + Math.sin(t * 3) * 0.035;
+    var pop = bounce(clamp((T - 0.3) / 0.9, 0, 1)), kk = L.portrait ? 1.05 : 1.28, cx = VW / 2, cy = L.portrait ? VH * 0.3 : VH * 0.4, pu = 1 + Math.sin(t * 3) * 0.035;
     var CR = MF.rnd(5150), i;
-    c.save(); c.globalAlpha = out;
+    c.save(); c.globalAlpha = out * clamp(T / 0.7, 0, 1) * 0.4; c.fillStyle = "#eefaff"; c.fillRect(0, 0, VW, VH);   // harita yumuşakça soluklaşır: kutlama öne çıkar
+    c.globalAlpha = out;
     for (i = 0; i < 46; i++) {   // yavaş konfeti
       var qx = CR() * VW, qs = 40 + CR() * 40, qph = CR() * 9, qc = PASTEL[i % 7], qw = 8 + CR() * 6, qy = ((T * qs + CR() * (VH + 80)) % (VH + 80)) - 40;
       c.save(); c.globalAlpha = out * clamp((T - 0.3) / 1.2, 0, 1) * 0.9; c.translate(qx + Math.sin(t * 0.7 + qph) * 22, qy); c.rotate(Math.sin(t * 0.5 + qph) * 1.2 + qph); c.fillStyle = qc;
@@ -1694,5 +1756,5 @@
   TREN.denizDegis = function (d) { try { if (D.hazir) denizGec(clamp(d, 0, denizSay() - 1), denizSecimi(clamp(d, 0, denizSay() - 1)), false, sa()); } catch (e) { hata('TREN.denizDegis', e); } };
   TREN.deniz = function () { return deniz; };
   TREN.araBekliyor = function () { return araBekliyor(); };
-  TREN.bilgi = function () { return { ekran: ic, onc: oncekiIc, deniz: deniz, ara: !!AK, dalga: !!DG, kopru: !!D.kopru, ok: L && L.ok ? [Math.round(L.ok.x * L.s), Math.round(L.ok.y * L.s), Math.round(L.ok.r * L.s)] : null, vg: !!D.vagon, sel: D.sel, s: D.s, hareket: !!D.hareket, panel: D.panelP, vagon: D.gor, ada: L ? L.isl.map(function (a) { return [Math.round(a.ix * L.s), Math.round(a.iy * L.s)]; }) : null, kart: L ? L.kartKonum.map(function (k) { return k && [Math.round((k.x + k.s / 2) * L.s), Math.round((k.y + k.s / 2) * L.s)]; }) : null }; };
+  TREN.bilgi = function () { return { ekran: ic, onc: oncekiIc, deniz: deniz, ara: !!AK, dalga: !!DG, kopru: !!D.kopru, ok: L && L.ok ? [Math.round(L.ok.x * L.s), Math.round(L.ok.y * L.s), Math.round(L.ok.r * L.s)] : null, vg: !!D.vagon, sel: D.sel, s: D.s, hareket: !!D.hareket, panel: D.panelP, vagon: D.gor, adaR: L ? Math.round(L.R * 1.4 * L.s) : 0, panel: L ? [Math.round(L.panel.x * L.s), Math.round(L.panel.y * L.s), Math.round(L.panel.w * L.s), Math.round(L.panel.h * L.s)] : null, ada: L ? L.isl.map(function (a) { return [Math.round(a.ix * L.s), Math.round(a.iy * L.s)]; }) : null, kart: L ? L.kartKonum.map(function (k) { return k && [Math.round((k.x + k.s / 2) * L.s), Math.round((k.y + k.s / 2) * L.s)]; }) : null }; };
 })(window);

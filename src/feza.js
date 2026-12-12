@@ -192,17 +192,10 @@
       var dy = (ho ? h.dy * a + ho.dy * (1 - a) : h.dy) + ek.dy;
       golge(ctx, x + ek.dx, y, boy, dy);
       var am = aynaK > 0.01 ? aynaK : 0, an = (ayna < 0) ? -1 : 1;
-      var kat = function (p, hh, al) {
-        resimCiz(ctx, p, x, y, boy, hh, al * (1 - am * 0), an, ek);
-        if (am > 0.01) resimCiz(ctx, p, x, y, boy, hh, al * am, -an, ek);
-      };
-      if (onceki && hazirMi(onceki)) {
-        var yumusak = a * a * (3 - 2 * a);
-        kat(onceki, ho, 1 - yumusak);
-        kat(poz, h, yumusak);
-      } else {
-        kat(poz, h, 1);
-      }
+      // Çift görüntü (hayalet) olmasın: iki resim yarı saydam üst üste çizilmez. Poz ve yön değişimi anında olur;
+      // yumuşaklığı yukarıdaki küçük "canlanma" esnemesi verir (ebeveyn: grafik/animasyon kusursuz olmalı).
+      var yon = am > 0.5 ? -an : an;
+      resimCiz(ctx, poz, x, y, boy, h, 1, yon, ek);
     } catch (e) { hata('FEZA.ciz', e); }
   };
 

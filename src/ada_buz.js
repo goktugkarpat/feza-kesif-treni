@@ -29,11 +29,11 @@
 
   /* ------------------------------------------------------------ bölüm tanımları */
   var SEV = {
-    1: { x0: 470, su: { tur: 'nehir', a: 720, b: 1060 }, hedef: { tur: 'anne', x: 1380 }, tepsi: [['soguk', 1]] },
+    1: { x0: 470, su: { tur: 'nehir', a: 720, b: 1060 }, hedef: { tur: 'anne', x: 1340 }, tepsi: [['soguk', 1]] },
     2: { x0: 470, duvar: { x: 1040, w: 250, h: 300, balik: true }, hedef: { tur: 'balik' }, tepsi: [['gunes', 1]] },
     3: { x0: 480, su: { tur: 'yamac', a: 660, b: 1040 }, hedef: { tur: 'sepet', x: 1450 }, tepsi: [['soguk', 1], ['gunes', 1]] },
-    4: { x0: 450, duvar: { x: 1000, w: 160, h: 300 }, kar: { x: 770 }, hedef: { tur: 'anne', x: 1390 }, tepsi: [['gunes', 1], ['semsiye', 1]] },
-    5: { x0: 390, su: { tur: 'nehir', a: 600, b: 820 }, duvar: { x: 1140, w: 160, h: 300 }, kar: { x: 930 }, hedef: { tur: 'anne', x: 1460 }, tepsi: [['soguk', 1], ['gunes', 1], ['semsiye', 1]] }
+    4: { x0: 450, duvar: { x: 1000, w: 160, h: 300 }, kar: { x: 770 }, hedef: { tur: 'anne', x: 1345 }, tepsi: [['gunes', 1], ['semsiye', 1]] },
+    5: { x0: 330, su: { tur: 'nehir', a: 550, b: 770 }, duvar: { x: 1030, w: 160, h: 300 }, kar: { x: 850 }, hedef: { tur: 'anne', x: 1345 }, tepsi: [['soguk', 1], ['gunes', 1], ['semsiye', 1]] }
   };
   function cfg(n) { return SEV[n] || SEV[1]; }
   var TIPAD = { soguk: 'bz_soguk', gunes: 'bz_gunes', semsiye: 'bz_semsiye' };
@@ -142,12 +142,12 @@
 
   function balik(c, x, y, s, rot, o) {
     o = o || {};
-    c.save(); c.translate(x, y); c.rotate(rot || 0); c.scale(s, s); c.lineJoin = 'round'; c.lineCap = 'round'; c.lineWidth = 4; c.strokeStyle = KON;
+    c.save(); c.translate(x, y); c.rotate(rot || 0); c.scale(o.ters ? -s : s, s); c.lineJoin = 'round'; c.lineCap = 'round'; c.lineWidth = 4; c.strokeStyle = KON;
     if (o.alfa != null) c.globalAlpha = o.alfa;
-    c.fillStyle = '#ff6f8f'; c.beginPath(); c.moveTo(-34, 0); c.lineTo(-68, -26); c.quadraticCurveTo(-58, 0, -68, 26); c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = '#ff8a7a'; c.beginPath(); c.ellipse(0, 0, 44, 26, 0, 0, TAU); c.fill(); c.stroke();
-    c.fillStyle = '#ffd1c4'; c.beginPath(); c.ellipse(4, 9, 34, 12, 0, 0, Math.PI); c.fill();
-    c.fillStyle = '#ff6f8f'; c.beginPath(); c.moveTo(-6, -22); c.quadraticCurveTo(4, -38, 16, -22); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = o.kuyruk || '#ff6f8f'; c.beginPath(); c.moveTo(-34, 0); c.lineTo(-68, -26); c.quadraticCurveTo(-58, 0, -68, 26); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = o.renk || '#ff8a7a'; c.beginPath(); c.ellipse(0, 0, 44, 26, 0, 0, TAU); c.fill(); c.stroke();
+    c.fillStyle = o.karin || '#ffd1c4'; c.beginPath(); c.ellipse(4, 9, 34, 12, 0, 0, Math.PI); c.fill();
+    c.fillStyle = o.kuyruk || '#ff6f8f'; c.beginPath(); c.moveTo(-6, -22); c.quadraticCurveTo(4, -38, 16, -22); c.closePath(); c.fill(); c.stroke();
     c.strokeStyle = 'rgba(255,255,255,0.65)'; c.lineWidth = 4; c.beginPath(); c.moveTo(-14, -14); c.quadraticCurveTo(-20, 0, -14, 14); c.stroke(); c.beginPath(); c.moveTo(-2, -16); c.quadraticCurveTo(-8, 0, -2, 16); c.stroke();
     c.strokeStyle = KON; c.fillStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(24, -6, 8, 0, TAU); c.fill(); c.stroke();
     c.fillStyle = KON; c.beginPath(); c.arc(26, -5, 4, 0, TAU); c.fill();
@@ -230,7 +230,7 @@
   }
   function semsiye(c, x, y, s, egim) {   // (x,y) = sap ucu (kardan adamın elinde); yukarı doğru açılır
     c.save(); c.translate(x, y); c.rotate(egim || 0); c.scale(s, s); c.lineJoin = 'round'; c.lineCap = 'round';
-    var R = 112, CY = -150, i, cols = ['#ff8a7a', '#ffffff'];
+    var R = 112, CY = -182, i, cols = ['#ff8a7a', '#ffffff'];
     c.strokeStyle = KON; c.lineWidth = 11; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, CY); c.stroke();
     c.beginPath(); c.moveTo(0, 0); c.arc(-12, 0, 12, 0, Math.PI * 0.95); c.stroke();
     c.strokeStyle = '#b9a6ff'; c.lineWidth = 5.4; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, CY); c.stroke(); c.beginPath(); c.moveTo(0, 0); c.arc(-12, 0, 12, 0, Math.PI * 0.95); c.stroke();
@@ -360,6 +360,60 @@
   }
 
   /* ------------------------------------------------------------ zemin, su, buz */
+  /* buz yüzünün (kesit) içinde donmuş balıklar, deniz yıldızları, kristaller, baloncuklar — alt yarı boş kalmasın */
+  var CK = null;   // sahnenin kamera bilgisi (Feza'nın durduğu sol alt köşede süs çizme)
+  function fezaBolgesi(x, y) {
+    if (!CK) return false;
+    var sx = CK.ox + x * CK.s, sy = CK.oy + y * CK.s, yat = CK.ew > CK.eh;
+    return sx < (yat ? CK.ew * 0.31 : 150) && sy > CK.eh * (yat ? 0.42 : 0.6);
+  }
+  var BALIKRENK = [['#b9a6ff', '#9a86f0', '#e4dcff'], ['#7fd8b4', '#5cc29c', '#d3f5e6'], ['#ffd45c', '#ffb02e', '#fff0b8'], ['#ff8a7a', '#ff6f8f', '#ffd1c4'], ['#8fd3f4', '#6fb4ec', '#e0f3ff']];
+  function denizYildizi(c, x, y, r, rot, renk) {
+    var i, a, q;
+    c.save(); c.translate(x, y); c.rotate(rot); c.lineJoin = 'round'; c.lineCap = 'round'; c.lineWidth = 3.4; c.strokeStyle = KON; c.fillStyle = renk;
+    c.beginPath();
+    for (i = 0; i < 10; i++) { a = -Math.PI / 2 + i * Math.PI / 5; q = i % 2 ? r * 0.5 : r; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); }
+    c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,0.7)'; c.beginPath(); c.ellipse(-r * 0.1, -r * 0.3, r * 0.16, r * 0.1, -0.6, 0, TAU); c.fill();
+    c.restore();
+  }
+  function buzYuzSusu(c, n, x0, x1, sk, sg) {
+    var S = 230, i, k, s, x, y, tip, ty, w, r;
+    for (s = Math.floor(x0 / S) - 1; s <= Math.ceil(x1 / S); s++) {
+      for (k = 0; k < 3; k++) {
+        x = s * S + 50 + ((s * 53 + k * 91) % 70) + [0, 115, 60][k];
+        tip = (s * 3 + k * 2 + (k ? 1 : 0)) % 5; if (tip < 0) tip += 5;
+        var mg = (tip === 0 || tip === 3) ? 140 : 70;   // nehir kıyısında süs yarım kalmasın
+        if (x < x0 + (sk ? mg : 40) || x > x1 - (sg ? mg : 40)) continue;
+        ty = ter(n, x) + [100, 176, 268][k] + ((s * 17) % 14);
+        y = ty;
+        if (fezaBolgesi(x, y)) continue;
+        r = (s * 7 + k * 3) % 5; if (r < 0) r += 5;
+        c.save();
+        if (tip === 0 || tip === 3) {   // donmuş balık: buzun içinden bakar
+          var pal = BALIKRENK[r], sc = 0.8 + (r % 3) * 0.12, yon = (s + k) % 2 === 0;
+          c.fillStyle = 'rgba(255,255,255,0.45)'; c.beginPath(); c.ellipse(x, y, 84 * sc + 14, 44 * sc + 12, 0, 0, TAU); c.fill();
+          balik(c, x, y, sc, (yon ? 1 : -1) * 0.1, { renk: pal[0], kuyruk: pal[1], karin: pal[2], ters: yon, alfa: 0.9 });
+          c.fillStyle = 'rgba(233,247,255,0.28)'; c.beginPath(); c.ellipse(x, y, 76 * sc, 40 * sc, 0, 0, TAU); c.fill();
+          c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 50 * sc, y - 40 * sc); c.lineTo(x - 22 * sc, y - 46 * sc); c.stroke();
+        } else if (tip === 1) {   // kristal kümesi
+          var cs = ['#e9f8ff', '#d4ccff', '#c8f0e0'], q, kx = [-30, 0, 30], ky = [8, -6, 10], kh = [24, 38, 26];
+          c.lineJoin = 'round'; c.lineWidth = 3.2; c.strokeStyle = KON;
+          for (q = 0; q < 3; q++) {
+            c.fillStyle = cs[(q + r) % 3]; c.beginPath(); c.moveTo(x + kx[q], y + ky[q] - kh[q]); c.lineTo(x + kx[q] + 19, y + ky[q]); c.lineTo(x + kx[q], y + ky[q] + kh[q] * 0.8); c.lineTo(x + kx[q] - 19, y + ky[q]); c.closePath(); c.fill(); c.stroke();
+            c.fillStyle = 'rgba(255,255,255,0.75)'; c.beginPath(); c.moveTo(x + kx[q] - 4, y + ky[q] - kh[q] * 0.55); c.lineTo(x + kx[q] + 5, y + ky[q] - 2); c.lineTo(x + kx[q] - 4, y + ky[q] + 2); c.closePath(); c.fill();
+          }
+        } else if (tip === 2) {   // deniz yıldızı
+          denizYildizi(c, x, y, 34 + (r % 2) * 6, (r - 2) * 0.22, ['#ff9a7a', '#ffd45c', '#ff8fb3'][r % 3]);
+        } else {   // baloncuk dizisi
+          c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,0.95)'; c.fillStyle = 'rgba(255,255,255,0.3)';
+          for (i = 0; i < 4; i++) { w = 8 + i * 3.6; c.beginPath(); c.arc(x + Math.sin(i * 1.7 + s) * 10, y + 34 - i * 24, w, 0, TAU); c.fill(); c.stroke(); }
+        }
+        c.restore();
+      }
+    }
+  }
+
   function zeminParca(c, n, x0, x1, solKenar, sagKenar) {
     var st = 16, xs = [], x, i;
     for (x = x0; x < x1; x += st) xs.push(x); xs.push(x1);
@@ -378,13 +432,7 @@
     // katman çizgileri
     c.strokeStyle = 'rgba(255,255,255,0.4)'; c.lineWidth = 5;
     for (var k = 1; k <= 3; k++) { c.beginPath(); for (i = 0; i < xs.length; i++) c.lineTo(xs[i], ter(n, xs[i]) + 64 * k + Math.sin(xs[i] * 0.011 + k * 2) * 8); c.stroke(); }
-    // gömülü buz taşları
-    for (x = Math.ceil(x0 / 190) * 190; x < x1; x += 190) {
-      var gy = ter(n, x) + 96 + ((x / 190) % 3) * 46, gc = ['#e9f8ff', '#d4ccff', '#c8f0e0'][Math.abs(Math.round(x / 190)) % 3];
-      c.fillStyle = gc; c.lineWidth = 3; c.strokeStyle = KON;
-      c.beginPath(); c.moveTo(x, gy - 22); c.lineTo(x + 17, gy); c.lineTo(x, gy + 22); c.lineTo(x - 17, gy); c.closePath(); c.fill(); c.stroke();
-      c.fillStyle = 'rgba(255,255,255,0.7)'; c.beginPath(); c.moveTo(x - 4, gy - 12); c.lineTo(x + 5, gy - 2); c.lineTo(x - 4, gy + 1); c.closePath(); c.fill();
-    }
+    buzYuzSusu(c, n, x0, x1, solKenar, sagKenar);
     // kar sarkıntısı (yakın kenar)
     c.beginPath(); c.moveTo(x0, ter(n, x0));
     for (i = 0; i < xs.length - 1; i++) { var xm = (xs[i] + xs[i + 1]) / 2; c.quadraticCurveTo(xm, ter(n, xm) + (i % 2 ? 22 : 30), xs[i + 1], ter(n, xs[i + 1])); }
@@ -666,8 +714,8 @@
   }
   function hoverYer(d, tip) {
     var c = cfg(d.n);
-    if (tip === 'soguk') { var m = suMerkez(d.n); return { x: m.x, y: m.y - (c.su.tur === 'yamac' ? 330 : 330) }; }
-    if (tip === 'gunes') return { x: c.duvar.x - (c.kar ? 70 : 0), y: GY - c.duvar.h - 200 };
+    if (tip === 'soguk') { var m = suMerkez(d.n); return { x: m.x - (c.kar ? 45 : 0), y: m.y - 330 }; }
+    if (tip === 'gunes') return { x: c.duvar.x - (c.kar ? 70 : 0), y: GY - c.duvar.h - (c.kar ? 250 : 200) };
     return { x: c.kar.x + 84, y: GY - 40 - 128 };   // şemsiye sapı: kardan adamın eli
   }
   function hedefeUygun(d, tip, x, y) {
@@ -846,11 +894,11 @@
     },
     arkaPlan: function (ctx, W, H, K, t) { try { arkaCiz(ctx, W, H, K, t); } catch (e) { hata('arkaPlan', e); } },
     bolumler: [
-      { adNo: 1, ikon: bolumIkon(66), ad: 'Buz köprü', sesler: { giris: 'buz1_giris', ogret: 'buz1_ogret', ipucu: 'buz1_ipucu', bitis: 'buz1_bitis' }, yerGoster: true, ipucuSonra: 1, dikeyOdak: { x0: 300, x1: 1580 } },
+      { adNo: 1, ikon: bolumIkon(66), ad: 'Buz köprü', sesler: { giris: 'buz1_giris', ogret: 'buz1_ogret', ipucu: 'buz1_ipucu', bitis: 'buz1_bitis' }, yerGoster: true, ipucuSonra: 1, dikeyOdak: { x0: 340, x1: 1600 } },
       { adNo: 2, ikon: bolumIkon(67), ad: 'Buzdaki balık', sesler: { giris: 'buz2_giris', ogret: 'buz2_ogret', ipucu: 'buz2_ipucu', bitis: 'buz2_bitis' }, yerGoster: true, ipucuSonra: 1, dikeyOdak: { x0: 300, x1: 1580 } },
       { adNo: 3, ikon: bolumIkon(68), ad: 'Buz kaydırağı', sesler: { giris: 'buz3_giris', ogret: 'buz3_ogret', ipucu: 'buz3_ipucu', bitis: 'buz3_bitis' }, yerGoster: false, ipucuSonra: 2, dikeyOdak: { x0: 300, x1: 1580 } },
-      { adNo: 4, ikon: bolumIkon(69), ad: 'Kardan adam', sesler: { giris: 'buz4_giris', ogret: 'buz4_ogret', ipucu: 'buz4_ipucu', bitis: 'buz4_bitis' }, yerGoster: false, ipucuSonra: 2, dikeyOdak: { x0: 300, x1: 1580 } },
-      { adNo: 5, ikon: bolumIkon(70), ad: 'Buz Köyü şenliği', sesler: { giris: 'buz5_giris', ogret: 'buz5_ogret', ipucu: 'buz5_ipucu', bitis: 'buz5_bitis' }, yerGoster: false, ipucuSonra: 2, dikeyOdak: { x0: 300, x1: 1580 } }
+      { adNo: 4, ikon: bolumIkon(69), ad: 'Kardan adam', sesler: { giris: 'buz4_giris', ogret: 'buz4_ogret', ipucu: 'buz4_ipucu', bitis: 'buz4_bitis' }, yerGoster: false, ipucuSonra: 2, dikeyOdak: { x0: 330, x1: 1600 } },
+      { adNo: 5, ikon: bolumIkon(70), ad: 'Buz Köyü şenliği', sesler: { giris: 'buz5_giris', ogret: 'buz5_ogret', ipucu: 'buz5_ipucu', bitis: 'buz5_bitis' }, yerGoster: false, ipucuSonra: 2, dikeyOdak: { x0: 230, x1: 1600 } }
     ],
 
     baslat: function (n, O) {
@@ -1088,6 +1136,7 @@
   function sahneCiz(d, c, O) {
     var n = d.n, cf = cfg(n), t = d.t, b = d.b, K = null, i, k, it;
     try { K = O.kamera(); } catch (e) {}
+    CK = K;
     var cw = c.canvas.width, vx0 = K ? -K.ox / K.s - 40 : -300, vx1 = K ? (cw - K.ox) / K.s + 40 : 1900;
     // zemin
     if (cf.su && cf.su.tur === 'nehir') { zeminParca(c, n, vx0, cf.su.a, false, true); zeminParca(c, n, cf.su.b, vx1, true, false); suCiz(c, d, t, n); }
@@ -1155,7 +1204,7 @@
       var sevAn = d.faz === 'bitir' && d.bt > 0.3;
       var wv = (t % 6.5) < 1.6 || tm || sevAn;
       var ah = sevAn ? Math.abs(Math.sin((d.bt - 0.3) * 5)) * 22 * Math.max(0, 1 - (d.bt - 0.3) / 3) : 0;
-      ayi(c, hd.x, GY, 1.55, { yon: -1, t: t + 2, atki: '#b9a6ff', sal: wv, goz: sevAn ? 'm' : 'n', agiz: sevAn ? 0.6 : 0, hop: ah, bak: -0.6 });
+      ayi(c, hd.x, GY, 1.45, { yon: -1, t: t + 2, atki: '#b9a6ff', sal: wv, goz: sevAn ? 'm' : 'n', agiz: sevAn ? 0.6 : 0, hop: ah, bak: -0.6 });
     }
     // ayı
     ayiCiz(d, c, O);
