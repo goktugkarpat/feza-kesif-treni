@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Keşif Treni">
+<meta name="theme-color" content="#2f6f8f">
+<title>Feza'nın Keşif Treni</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #2f6f8f; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+</style>
+</head>
+<body>
+<canvas id="tuval"></canvas>
+<script src="lib/matter.min.js"></script>
+<script src="src/ortak.js"></script>
+<script src="src/esyalar.js"></script>
+<script src="src/ada_gol.js"></script>
+<script src="src/ada_terazi.js"></script>
+<script src="src/ada_miknatis.js"></script>
+<script src="src/ada_kaydirak.js"></script>
+<script src="src/ada_isik.js"></script>
+<script src="src/ada_ruzgar.js"></script>
+<script src="src/ada_tekerlek.js"></script>
+<script src="src/ada_selale.js"></script>
+<script src="src/ada_zipzip.js"></script>
+<script src="src/ada_renk.js"></script>
+<script src="src/efekt.js"></script>
+<script src="src/ses.js"></script>
+<script src="src/feza.js"></script>
+<script src="src/arayuz.js"></script>
+<script src="src/tren.js"></script>
+<script src="src/oyun.js"></script>
+<script>
+  // iPad'de internetsiz çalışma (file:// ile açılınca ve ?sw0 ile atlanır)
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0 && !/[?&]sw0/.test(location.search)) {
+    addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+</script>
+</body>
+</html>

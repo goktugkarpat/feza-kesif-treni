@@ -1,0 +1,17 @@
+{
+  "name": "Feza'nın Keşif Treni",
+  "short_name": "Keşif Treni",
+  "description": "Feza'nın küçük ahşap treni altı adayı gezer; her adada yeni bir doğa kuralı keşfedilir.",
+  "lang": "tr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#2f6f8f",
+  "theme_color": "#2f6f8f",
+  "icons": [
+    { "src": "icons/icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
