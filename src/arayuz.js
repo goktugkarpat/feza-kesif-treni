@@ -285,7 +285,7 @@
       ts.push({ tip: t[i].tip, kalan: t[i].kalan != null ? t[i].kalan : ad, adet: ad, ikon: t[i].ikon });
     }
     o.tepsi = ts;
-    if (o.sonBolum == null) o.sonBolum = (o.no || 0) >= 30;
+    if (o.sonBolum == null) { var tp = 100; try { tp = Math.max(30, (global.OYUN && OYUN.toplam && OYUN.toplam()) || 100); } catch (e) {} o.sonBolum = (o.no || 0) >= tp; }
     return o;
   }
 

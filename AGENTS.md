@@ -6,8 +6,8 @@
 Ayrıca bu klasördeki `CLAUDE.md` oyuna özel kuralları içerir.
 
 ## Oyun
-Feza ahşap bir oyuncak trenin makinisti; 10 ada × 5 bölüm = 50 bölüm: Göl, Terazi Çarşısı, Mıknatıs Madeni, Kaydırak Dağı, Işık Kulesi,
-Rüzgâr Tepesi, Tekerlek Kasabası, Şelale Vadisi, Zıpzıp Bahçesi, Renk Bahçesi (50. bölüm büyük final). Ada bitince trene vagon eklenir.
+Feza ahşap bir oyuncak trenin makinisti; 20 ada × 5 bölüm = 100 bölüm (iki deniz; 1. deniz 1–50, Gökkuşağı Denizi 51–100): Göl, Terazi Çarşısı, Mıknatıs Madeni, Kaydırak Dağı, Işık Kulesi,
+Rüzgâr Tepesi, Tekerlek Kasabası, Şelale Vadisi, Zıpzıp Bahçesi, Renk Bahçesi; ikinci deniz: Müzik Ormanı, Makara Limanı, Elek Kumsalı, Buz Köyü, Tohum Çiftliği, Ampul Kasabası, Karga Pınarı, Balon Vadisi, Top Pisti, Ay İstasyonu (100. bölüm büyük final). Ayrıntı: PLAN100.md. Ada bitince trene vagon eklenir.
 Matter.js ile 2B fizik, tek dosyalık klasik script'ler (ES module yok).
 
 ## Oyuncu için kurallar
@@ -18,9 +18,9 @@ Fizikte rastgelelik gövde kimliğine/sayaca bağlanmasın (tohum: bölüm no + 
 Her bölüm `?oto` ile ilk denemede çözülür; hiçbir şey yapmadan çözülmez.
 
 ## Test
-Görünmez tarayıcı + sessiz: `index.html?sessiz&sw0`. Bayraklar: `&atla` (başlığı atla), `&bolum=N` (1–50), `&oto`, `&hiz=N`, `&harita`, `&hepsiAcik`.
+Görünmez tarayıcı + sessiz: `index.html?sessiz&sw0`. Bayraklar: `&atla` (başlığı atla), `&bolum=N` (1–100), `&oto`, `&hiz=N`, `&harita`, `&hepsiAcik`.
 Durum: `OYUN.bilgi()` → `{durum, no, ada, adaNo, deneme, kazanilan, hatalar, kareMs}`; hatalar `MF.hatalar` içinde ve boş kalmalı.
-Değişiklikten sonra bölümü hem tek başına hem 1→50 zincirle dene; resimlere kendi gözünle bak.
+Değişiklikten sonra bölümü hem tek başına hem 1→100 zincirle dene; resimlere kendi gözünle bak.
 Ses/ffmpeg: yeni cümle için `gen_voice.py` (`pip install -U edge-tts`, ffmpeg PATH'te). "Aa", "Oo" gibi ünlem ya da kısaltmaya benzeyen sözcük kullanma.
 
 ## sw.js (internetsiz çalışma)

@@ -16,9 +16,16 @@ Dokunma ≥ 70 pt, sürükle-bırak cömert. Yatay öncelikli, dikeyde bozulmas�
 Fizikte rastgelelik parça kimliğine bağlanmasın (Mucit Feza dersi). Her bölüm `?oto` ile ilk denemede çözülür, boş denemeyle çözülmez.
 
 ## Test
-Görünmez tarayıcı + sessiz: `index.html?sessiz&sw0`. Bayraklar: `&atla`, `&bolum=N` (1–50), `&oto`, `&hiz=N`, `&harita`, `&hepsiAcik`.
+Görünmez tarayıcı + sessiz: `index.html?sessiz&sw0`. Bayraklar: `&atla`, `&bolum=N` (1–100), `&oto`, `&hiz=N`, `&harita`, `&hepsiAcik`.
 Durum: `OYUN.bilgi()`; hatalar `MF.hatalar`.
 
 ## Yayın
 Yalnız ebeveyn "yükle / GitHub'a gönder" deyince: `yayinla.command` (depo `goktugkarpat/feza-kesif-treni`, doğrudan `main`, PR yok).
 `sw.js` önbellek adı `feza-kesif-treni-v…`; eski önbellek silerken YALNIZ `feza-kesif-treni-` önekliler.
+
+## Ebeveynin ikinci isteği (12 Aralık 2026): 100 bölüm
+"100 bölüm yapabilir miyiz, çeşitli yeni eğlenceli şeyler öğreterek? … tüm 100 bölüm detaylıca kontrol edilir." Oyun **20 ada × 5 = 100 bölüm**, **iki deniz**:
+1. deniz (1–50, 10 ada) ve **Gökkuşağı Denizi** (51–100): Müzik Ormanı (ses kalın/ince), Makara Limanı (makara, çarklar), Elek Kumsalı (delik büyüklüğü),
+Buz Köyü (soğuk dondurur, sıcak eritir), Tohum Çiftliği (su + güneş), Ampul Kasabası (metal iletir), Karga Pınarı (su seviyesi), Balon Vadisi (sıcak hava yükselir),
+Top Pisti (çarpışma), Ay İstasyonu (az yerçekimi; **100 = büyük final**, 20 vagon). 50. bölüm bitince ara kutlama + köprüden ikinci denize geçiş.
+Bayrak `bolum=N` artık 1–100. Ayrıntılar: `PLAN100.md` (2. tur sözleşmesi) ve `SPEC.md` EKLER "2. TUR". Anlatıcı kayıtları (444 cümle) `gen_voice.py` içinde kalıcıdır; yeni cümle eklerken yalnız yeni olanlar kaydedilir (`--hepsi` kullanma).

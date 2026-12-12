@@ -790,7 +790,7 @@
   function sledSifirla(d) {
     d.sleds.forEach(function (s) {
       M.Body.setPosition(s.b, { x: s.x0, y: s.y0 }); M.Body.setVelocity(s.b, { x: 0, y: 0 }); M.Body.setAngle(s.b, 0); M.Body.setAngularVelocity(s.b, 0);
-      s.ok = false; s.durdu = false; s.durT = 0; s.dis = false; s.ang = angAt(s.tr, s.x0);
+      s.ok = false; s.durdu = false; s.durT = 0; s.kx = undefined; s.dis = false; s.ang = angAt(s.tr, s.x0);
     });
   }
   function kazanOlay(d, O) {
@@ -883,6 +883,13 @@
           s.ang += (angAt(s.tr, p.x) - s.ang) * 0.18;
           if (p.x > 1700 || p.x < -100 || p.y > 1150) { s.dis = true; s.durdu = true; }
           else if (sp < 0.05 && d.ct > 1.2) { s.durT += dt; if (s.durT > 0.7) s.durdu = true; } else s.durT = 0;
+          if (!s.durdu && d.ct > 1.2) {
+            if (s.kx === undefined) { s.kx = p.x; s.ky = p.y; s.kt = d.ct; s.mx = p.x; s.mt = d.ct; }
+            else if (d.ct - s.kt >= 2) { if (Math.abs(p.x - s.kx) + Math.abs(p.y - s.ky) < 8) s.durdu = true; s.kx = p.x; s.ky = p.y; s.kt = d.ct; }
+            // çukurda ileri geri sallanıp ilerlemeyen kızak (1/3/5): yeni en uzak noktaya 3.5 sn varamadıysa "durdu" say
+            if (p.x > s.mx + 15) { s.mx = p.x; s.mt = d.ct; }
+            else if ((O.adaNo === 1 || O.adaNo === 3 || O.adaNo === 5) && d.ct - s.mt > 3.5) s.durdu = true;
+          }
           if (d.ct > 40) s.durdu = true;
         });
         var cfg = SEVIYE[n], sonuc = null, hepsiDurdu = d.sleds.every(function (s) { return s.durdu; });

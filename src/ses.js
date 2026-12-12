@@ -10,8 +10,9 @@
    SES.durdur()                döngü seslerini sustur; SES.sus() anlatıcıyı keser; SES.konusuyor(); SES.sessiz
    Anlatıcı sırası: _giris / hosgeldin / final / ada_* / harita her şeyi keser; ogret/ipucu/bitis birbirini kesmez (sıraya girer);
    hoppala/calistir/ovgu önemli cümle sürerken söylenmez.
-   OLAY 'hoppala' ve 'kazandi' (+ 'calisti','bolumBasladi','bitti') dinlenir: Hoppala sesi + cümlesi, kazanma çanı + ara sıra övgü, 50. bölümde final.
-   SES.muzik(ad)               arka plan müziği: 'gol','terazi','maden','dag','fener','tepe','tekerlek','selale','zipzip','renk','harita','final' (ada kimlikleri de olur); boş → yumuşakça kapat.
+   OLAY 'hoppala' ve 'kazandi' (+ 'calisti','bolumBasladi','bitti') dinlenir: Hoppala sesi + cümlesi, kazanma çanı + ara sıra övgü, 100. bölümde (OYUN.toplam() varsa o) büyük final.
+   SES.muzik(ad)               arka plan müziği: 20 ada kimliği ('gol'…'renk','muzik','makara','elek','buz','tohum','elektrik','pinar','balon','carpisma','ay'), 'harita','final'; boş → yumuşakça kapat.
+   SES.nota(yukseklik 0..1, guc, tini)  ince-kalın nota: tini 'ksilofon'|'davul'|'tel'|'zil'; yukseklik 0 = kalın/büyük, 1 = ince/küçük (pentatonik, iki oktav).
                                Olaylardan kendiliğinden seçilir (bolumBasladi → adaya göre, harita, bitti → final). İlk dokunuştan önce çalmaz.
    SES.muzikKis(sn)            müziği sn sn (vars. 1,5) ek kıs; anlatıcı konuşurken zaten otomatik kısılır
    ?sessiz → AudioContext ve <audio> KESİNLİKLE açılmaz; her şey sessizce geçer. */
@@ -30,7 +31,7 @@
   if (SESSIZ) {
     var bos = function () { return false; };
     SES.ac = bos; SES.cal = bos; SES.efekt = bos; SES.soyle = function (a, f) { if (typeof f === 'function') { try { setTimeout(f, 0); } catch (e) {} } return false; }; SES.yuvarlan = bos; SES.konus = function (a, f) { if (typeof f === 'function') { try { setTimeout(f, 0); } catch (e) {} } return false; };
-    SES.ovgu = bos; SES.parcaAdi = bos; SES.sus = bos; SES.konusuyor = bos; SES.durdur = bos; SES.muzik = bos; SES.muzikKis = bos; SES.muzikAdi = bos;
+    SES.ovgu = bos; SES.parcaAdi = bos; SES.sus = bos; SES.konusuyor = bos; SES.durdur = bos; SES.muzik = bos; SES.muzikKis = bos; SES.muzikAdi = bos; SES.nota = bos;
     return;
   }
 
@@ -57,7 +58,8 @@
     } catch (e) { hata('kur', e); ctx = null; }
     return ctx;
   }
-  function hazir() { return ctx && ctx.state === 'running'; }
+  var testCtx = false; // yalnız çevrimdışı ölçüm düzeneği
+  function hazir() { return ctx && (testCtx || ctx.state === 'running'); }
 
   // yardımcılar
   function kazanc(v, hedef) { var g = ctx.createGain(); g.gain.value = v == null ? 1 : v; g.connect(hedef || efektBus); return g; }
@@ -565,7 +567,59 @@
     nota(t, 988, 0.22, v); nota(t + 0.09, 1318.5, 0.26, v * 0.9); nota(t + 0.17, 1568, 0.2, v * 0.6);
   }
 
-  var ARALIK = { domino: 0.035, carp: 0.06, raf: 0.05, tik: 0.03, su: 0.07, yay: 0.12, kaldirac: 0.35, zil: 0.25, yapis: 0.08, al: 0.06, birak: 0.06, dondur: 0.05, calistir: 0.5, kazandi: 1.0, hoppala: 0.8, kutu: 0.09, balon: 0.35, balon_cin: 0.6, kavanoz: 0.6, duduk: 1.0, puf: 0.12, plop: 0.07, sicrama: 0.2, terazi: 0.08, denge: 0.5, miknatis: 0.07, buz: 0.3, isik: 0.15, can: 1.0, vagon: 1.0, tok: 0.05, vak: 0.2, vrak: 0.25, cik: 0.15, pengu: 0.3, kostebek: 0.3, tavsan: 0.2, ayi: 0.4, fil: 0.5, kikir: 0.25 };
+
+  /* ---- 3. tur hayvanları (yumuşak, ≤0,4 sn) ---- */
+  function fok(t, guc) { // fok: yuvarlak, yumuşak "orf"
+    var v = 0.4 + 0.15 * guc, f = oynat(240);
+    var g = kazanc(0); zarf(g, t, 0.02, v, 0.17);
+    var o = osc('sawtooth', f, t, 0.24, filtre('lowpass', 620, 0.8, g)); o.frequency.exponentialRampToValueAtTime(f * 0.6, t + 0.18);
+    glis('sine', f * 0.5, f * 0.32, t + 0.01, 0.12, v * 0.5, 500);
+  }
+  function ahtapot(t, guc) { // ahtapot: üç minik "blup" kabarcığı
+    var v = 0.27 + 0.135 * guc, f = oynat(330);
+    for (var i = 0; i < 3; i++) glis('sine', f * (1 + 0.12 * i), f * (1.9 + 0.12 * i), t + i * 0.1, 0.07, v * (1 - i * 0.18), 1700);
+  }
+  function kutup(t, guc) { // kutup ayısı yavrusu: minik, tatlı "hım-mm"
+    var v = 0.275 + 0.11 * guc, f = oynat(205);
+    for (var i = 0; i < 2; i++) {
+      var tt = t + i * 0.17, g = kazanc(0); g.gain.setValueAtTime(0.0001, tt); g.gain.linearRampToValueAtTime(v * (1 - i * 0.2), tt + 0.05); g.gain.setTargetAtTime(0.0001, tt + 0.08, 0.04);
+      var o = osc('triangle', f * (1 + 0.1 * i), tt, 0.2, filtre('lowpass', 700, 0.7, g)); o.frequency.linearRampToValueAtTime(f * (1.12 - 0.12 * i), tt + 0.14);
+    }
+  }
+  function civciv(t, guc) { // civciv: üç yumuşak "cik"
+    var v = 0.21 + 0.12 * guc, f = oynat(1750);
+    for (var i = 0; i < 3; i++) glis('sine', f * (1 - 0.04 * i), f * 1.28, t + i * 0.1, 0.05, v * (1 - i * 0.12), 2800);
+  }
+  function sincap(t, guc) { // sincap: hızlı minik "tırt tırt"
+    var v = 0.29 + 0.13 * guc, f = oynat(980);
+    for (var i = 0; i < 5; i++) glis('triangle', f * (1 + 0.1 * (i % 2)), f * 1.25, t + i * 0.055, 0.035, v * (1 - i * 0.1), 2200);
+  }
+  function karga(t, guc) { // karga: yumuşatılmış "kaa", sert değil
+    var v = 0.34 + 0.14 * guc, f = oynat(255);
+    for (var i = 0; i < 2; i++) {
+      var tt = t + i * 0.2, g = kazanc(0); zarf(g, tt, 0.02, v * (1 - i * 0.2), 0.15);
+      var o = osc('sawtooth', f * (1 - 0.07 * i), tt, 0.2, filtre('bandpass', 720, 1.1, filtre('lowpass', 1050, 0.6, g))); o.frequency.exponentialRampToValueAtTime(f * 0.78, tt + 0.14);
+    }
+  }
+  function leylek(t, guc) { // leylek: gagası "tak-tak-tak" (tahta çıtırtısı)
+    var v = 0.3 + 0.15 * guc;
+    for (var i = 0; i < 3; i++) { tahtaTok(t + i * 0.085, 520 - i * 25, 0.05 + 0.15 * guc * (1 - i * 0.1), 0.045); tik(t + i * 0.085, v * 0.15, 1900); }
+  }
+  function zurafa(t, guc) { // zürafa: nazik, uzun boyunlu "mmm" (yukarı kayar)
+    var v = 0.22 + 0.08 * guc, f = oynat(180), s = 0.4;
+    var g = kazanc(0); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.12); g.gain.setTargetAtTime(0.0001, t + 0.24, 0.07);
+    var o = osc('triangle', f, t, s + 0.1, filtre('lowpass', 560, 0.7, g)); o.frequency.linearRampToValueAtTime(f * 1.25, t + s * 0.7);
+    var lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 6; lg.gain.value = 3.5; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t + s + 0.1);
+    osc('sine', f * 2, t, s + 0.1, filtre('lowpass', 700, 0.7, kazanc(v * 0.2)));
+  }
+  function aytavsan(t, guc) { // ay tavşanı: yavaş, süzülen "hooop" + minik yıldız tıngı
+    var v = 0.36 + 0.14 * guc;
+    glis('sine', 190, 470, t, 0.2, v, 1300);
+    glis('sine', 470, 300, t + 0.2, 0.14, v * 0.45, 1200);
+    nota(t + 0.24, 1174.7, 0.18, 0.1 + 0.06 * guc);
+  }
+
+  var ARALIK = { domino: 0.035, carp: 0.06, raf: 0.05, tik: 0.03, su: 0.07, yay: 0.12, kaldirac: 0.35, zil: 0.25, yapis: 0.08, al: 0.06, birak: 0.06, dondur: 0.05, calistir: 0.5, kazandi: 1.0, hoppala: 0.8, kutu: 0.09, balon: 0.35, balon_cin: 0.6, kavanoz: 0.6, duduk: 1.0, puf: 0.12, plop: 0.07, sicrama: 0.2, terazi: 0.08, denge: 0.5, miknatis: 0.07, buz: 0.3, isik: 0.15, can: 1.0, vagon: 1.0, tok: 0.05, vak: 0.2, vrak: 0.25, cik: 0.15, pengu: 0.3, kostebek: 0.3, tavsan: 0.2, ayi: 0.4, fil: 0.5, kikir: 0.25, fok: 0.4, ahtapot: 0.4, kutup: 0.4, civciv: 0.3, sincap: 0.3, karga: 0.45, leylek: 0.35, zurafa: 0.5, aytavsan: 0.4 };
   var sonCal = {}, sonSaniye = 0, saniyeSayac = 0;
   SES.cal = function (ad, guc) {
     try {
@@ -628,11 +682,66 @@
         case 'kunduz': kunduz(t, guc); break;
         case 'kanguru': kanguru(t, guc); break;
         case 'papagan': papagan(t, guc); break;
+        case 'fok': fok(t, guc); break;
+        case 'ahtapot': ahtapot(t, guc); break;
+        case 'kutup': case 'kutup_ayisi': kutup(t, guc); break;
+        case 'civciv': civciv(t, guc); break;
+        case 'sincap': sincap(t, guc); break;
+        case 'karga': karga(t, guc); break;
+        case 'leylek': leylek(t, guc); break;
+        case 'zurafa': zurafa(t, guc); break;
+        case 'aytavsan': case 'ay_tavsani': aytavsan(t, guc); break;
         default: tik(t, guc * 0.5); return false;
       }
       return true;
     } catch (e) { hata('cal ' + ad, e); return false; }
   };
+
+  /* ---- SES.nota: ince-kalın nota (müzik adası). yukseklik 0 = kalın/büyük, 1 = ince/küçük; pentatonik, iki oktav ---- */
+  var PENT = [0, 2, 4, 7, 9];
+  function pentFreq(taban, y) { var i = Math.round(Math.max(0, Math.min(1, +y || 0)) * 10); return taban * Math.pow(2, (Math.floor(i / 5) * 12 + PENT[i % 5]) / 12); }
+  var NOTA_TABAN = { ksilofon: 261.63, davul: 98, tel: 130.81, zil: 392 };
+  function notaKsilofon(t, f, v) { // tahta çubuk: yuvarlak "tok-ing"; çubuk kısaldıkça sönüm kısalır
+    var s = 0.55 - 0.25 * Math.min(1, f / 1100);
+    var g = kazanc(0); zarf(g, t, 0.003, v, s); osc('sine', f, t, s * 1.6, g);
+    var g2 = kazanc(0); zarf(g2, t, 0.003, v * 0.3, s * 0.3); osc('sine', f * 3.9, t, s * 0.5, g2);
+    var g3 = kazanc(0); zarf(g3, t, 0.001, v * 0.25, 0.02); gurultuKaynak(t, 0.03, filtre('bandpass', Math.min(f * 3, 3200), 1.5, g3));
+  }
+  function notaDavul(t, f, v) { // gergin deri: vurunca yüksekten iner, büyük davul daha uzun öter
+    var s = 0.34 - 0.14 * Math.min(1, f / 400);
+    var g = kazanc(0); zarf(g, t, 0.003, v, s);
+    var o = osc('sine', f * 1.7, t, s * 1.8, g); o.frequency.exponentialRampToValueAtTime(f, t + 0.06);
+    var g2 = kazanc(0); zarf(g2, t, 0.003, v * 0.3, s * 0.5); osc('sine', f * 2.3, t, s, g2);
+    var g3 = kazanc(0); zarf(g3, t, 0.001, v * 0.35, 0.04); gurultuKaynak(t, 0.05, filtre('lowpass', Math.max(500, f * 4), 0.7, g3));
+  }
+  function notaTel(t, f, v) { // yumuşak çekilmiş tel: ince tel kısa, kalın tel uzun
+    var s = 1.0 - 0.45 * Math.min(1, f / 520);
+    var g = kazanc(0); zarf(g, t, 0.004, v, s);
+    var lp = filtre('lowpass', Math.min(f * 5, 3000), 0.7, g); lp.frequency.setValueAtTime(Math.min(f * 6, 3200), t); lp.frequency.exponentialRampToValueAtTime(Math.max(f * 1.4, 300), t + s * 0.6);
+    var a = osc('triangle', f, t, s * 1.6, lp), b = osc('sawtooth', f, t, s * 1.6, filtre('lowpass', 1600, 0.5, kazanc(0.25, lp))); a.detune.value = -4; b.detune.value = 4;
+  }
+  function notaZil(t, f, v) { // küçük çan/zil: ince ve parlak ama yumuşak
+    var k = [[1, 1, 1.2], [2.76, 0.4, 0.6], [5.4, 0.12, 0.3]];
+    for (var i = 0; i < k.length; i++) { var g = kazanc(0); zarf(g, t, 0.003, v * k[i][1], k[i][2]); osc('sine', f * k[i][0], t, k[i][2] * 1.6, g); }
+  }
+  var notaSaniye = 0, notaSay = 0;
+  SES.nota = function (yukseklik, guc, tini) {
+    try {
+      if (!ctx || !hazir()) return false;
+      var t = ctx.currentTime;
+      if (t - notaSaniye > 1) { notaSaniye = t; notaSay = 0; }
+      if (++notaSay > 40) return false;
+      guc = guc == null ? 0.6 : Math.max(0.05, Math.min(1, +guc || 0));
+      tini = String(tini || 'ksilofon');
+      if (tini === 'ksilo') tini = 'ksilofon';
+      if (!NOTA_TABAN[tini]) return false;
+      var f = pentFreq(NOTA_TABAN[tini], yukseklik), v = 0.34 + 0.5 * guc;
+      t += 0.005;
+      if (tini === 'ksilofon') notaKsilofon(t, f, v); else if (tini === 'davul') notaDavul(t, f, v * 1.35); else if (tini === 'tel') notaTel(t, f, v * 1.15); else notaZil(t, f, v * 0.85);
+      return true;
+    } catch (e) { hata('nota', e); return false; }
+  };
+
   SES.yuvarlan = function (hiz) { try { yuvarlanAyarla(hiz); } catch (e) { hata('yuvarlan', e); } };
   SES.efekt = SES.cal;
   SES.durdur = function () { try { ruzgarSondur(true); if (yuv && ctx) { yuv.hiz = 0; yuv.g.gain.setTargetAtTime(0, ctx.currentTime, 0.05); } pervaneSondur(); arabaSondur(); bantSondur(true); } catch (e) {} };
@@ -682,9 +791,9 @@
   //  - yeni bölüm girişi, hoş geldin ve final her şeyi keser (çocuğun kendi dokunuşuyla gelir), sırayı temizler;
   //  - aynı ipucu cümlesi en az 25 sn, aynı yardım cümlesi en az 20 sn arayla (motor çok sık isterse sessizce geçer).
   function dusuk(a) { return /^(hoppala|calistir|ovgu|ad_)/.test(a); }
-  function keser(a) { return /_giris$|^final$|^hosgeldin$|^harita$|^ada_|^vagon|^yola_cik$/.test(a); }
+  function keser(a) { return /_giris$|^final$|^final100$|^yeni_deniz$|^deniz2$|^hosgeldin$|^harita$|^ada_|^vagon|^yola_cik$/.test(a); }
   var sonDeme = {};
-  var adaDuyuruldu = {}, ADA_ADLARI = ['gol', 'terazi', 'miknatis', 'kaydirak', 'isik', 'ruzgar', 'tekerlek', 'selale', 'zipzip', 'renk'];
+  var adaDuyuruldu = {}, ADA_ADLARI = ['gol', 'terazi', 'miknatis', 'kaydirak', 'isik', 'ruzgar', 'tekerlek', 'selale', 'zipzip', 'renk', 'muzik', 'makara', 'elek', 'buz', 'tohum', 'elektrik', 'pinar', 'balon', 'carpisma', 'ay'];
   function adaDe(no) { return ADA_ADLARI[Math.max(0, Math.min(ADA_ADLARI.length - 1, Math.ceil(no / 5) - 1))]; }
   function bitinceGec(f) { if (typeof f === 'function') { try { setTimeout(f, 0); } catch (e) {} } return false; }
   SES.konus = function (anahtar, bitince) {
@@ -698,6 +807,7 @@
         return SES.konus('ada_' + am[1], function () { SES.konus(gAnahtar, gBitince); });
       }
       var simdi = Date.now();
+      if (/^(final100|yeni_deniz)$/.test(anahtar) && simdi - (sonDeme[anahtar] || -1e9) < 20000) return bitinceGec(bitince); // tren de SES de isterse tek söylenir
       if (/^(hoppala|ovgu)$/.test(anahtar) && simdi - (sonDeme[anahtar] || -1e9) < 2500) return bitinceGec(bitince); // motor + olay aynı anda isterse tek söylenir
       if (/_ipucu$|^yardim/.test(anahtar) && simdi - (sonDeme[anahtar] || -1e9) < (/^yardim/.test(anahtar) ? 20000 : 25000)) return bitinceGec(bitince);
       if (keser(anahtar)) bekleyen = null;
@@ -746,7 +856,7 @@
   /* ---------------- Arka plan müziği (sentez; dosya yok) ----------------
      Her ada ve harita için kendine özgü, çok sakin, 17-24 sn'lik döngü. Notalar tek tek önceden (≈1,5 sn ileriye) zamanlanır;
      döngü sonunda sönümler bir sonraki turun başına karışır (dikişsiz). Düzey çok düşük; anlatıcı konuşurken otomatik kısılır. */
-  var MUZIK_AD = { gol: 'gol', terazi: 'terazi', miknatis: 'maden', maden: 'maden', kaydirak: 'dag', dag: 'dag', isik: 'fener', fener: 'fener', ruzgar: 'tepe', tepe: 'tepe', harita: 'harita', final: 'final', bitti: 'final', tekerlek: 'tekerlek', kasaba: 'tekerlek', selale: 'selale', vadi: 'selale', zipzip: 'zipzip', bahce: 'zipzip', renk: 'renk' };
+  var MUZIK_AD = { gol: 'gol', terazi: 'terazi', miknatis: 'maden', maden: 'maden', kaydirak: 'dag', dag: 'dag', isik: 'fener', fener: 'fener', ruzgar: 'tepe', tepe: 'tepe', harita: 'harita', final: 'final', bitti: 'final', tekerlek: 'tekerlek', kasaba: 'tekerlek', selale: 'selale', vadi: 'selale', zipzip: 'zipzip', bahce: 'zipzip', renk: 'renk', muzik: 'muzik', makara: 'makara', elek: 'elek', buz: 'buz', tohum: 'tohum', elektrik: 'elektrik', pinar: 'pinar', balon: 'balon', carpisma: 'carpisma', ay: 'ay' };
   var NOTA_AD = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   function nf(s) { // 'C#5' / 'Bb4' → Hz
     var m = /^([A-G])([#b]?)(-?\d)$/.exec(s); if (!m) return 440;
@@ -788,6 +898,8 @@
       var lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 22; lg.gain.setValueAtTime(f * 0.03, t); lg.gain.linearRampToValueAtTime(0, t + 0.3);
       lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t + 0.4);
     },
+    davul: function (t, f, d, v, h) { var g = kazanc(0, h); zarf(g, t, 0.006, v, 0.28); var o = osc('sine', f * 1.6, t, 0.5, g); o.frequency.exponentialRampToValueAtTime(f, t + 0.07); },
+    bip: function (t, f, d, v, h) { var g = kazanc(0, h); zarf(g, t, 0.006, v, 0.12); var o = osc('sine', f, t, 0.2, g); o.frequency.exponentialRampToValueAtTime(f * 1.12, t + 0.05); },
     san: function (t, f, d, v, h) { var g = kazanc(0, h); zarf(g, t, 0.012, v, 0.1); gurultuKaynak(t, 0.14, filtre('bandpass', f || 2800, 1.1, g)); },
     firca: function (t, f, d, v, h) { var g = kazanc(0, h); zarf(g, t, 0.012, v, 0.16); gurultuKaynak(t, 0.2, filtre('lowpass', 1700, 0.5, g)); },
     tik: function (t, f, d, v, h) { var g = kazanc(0, h); zarf(g, t, 0.002, v, 0.03); gurultuKaynak(t, 0.05, filtre('bandpass', f || 2000, 1.6, g)); },
@@ -908,7 +1020,87 @@
       { ch: 'C4 E4 G4', bas: 'C3', m: '0:C5:.5 .5:E5:.5 1:G5:1 2:E5:.5 2.5:G5:.5 3:G5:1' },
       { ch: 'B3 D4 G4', bas: 'G2', m: '0:B4:.5 .5:D5:.5 1:G5:1 2:F5:1 3:D5:1' },
       { ch: 'A3 C4 F4', bas: 'F2', m: '0:A4:.5 .5:C5:.5 1:F5:1 2:A5:1 3:G5:1' },
-      { ch: 'C4 E4 G4', bas: 'C3', m: '0:G5:1 1:E5:1 2:C5:2' }] }
+      { ch: 'C4 E4 G4', bas: 'C3', m: '0:G5:1 1:E5:1 2:C5:2' }] },
+    muzik: { bpm: 92, bpb: 4, mel: 'ksilo', mv: 0.085, sev: 0.66, orman: 1, b2: 1, bar: [
+      { ch: 'C4 E4 G4', bas: 'C3', bas2: 'G2', m: '0:E5:.5 .5:G5:.5 1:A5:1 2:G5:.5 2.5:E5:.5 3:D5:1' },
+      { ch: 'A3 C4 E4', bas: 'A2', bas2: 'E3', m: '0:C5:.5 .5:E5:.5 1:G5:1 2:E5:1 3:D5:1' },
+      { ch: 'F3 A3 C4', bas: 'F2', bas2: 'C3', m: '0:A5:.5 .5:G5:.5 1:E5:1 2:C5:.5 2.5:D5:.5 3:E5:1' },
+      { ch: 'G3 B3 D4', bas: 'G2', bas2: 'D3', m: '0:D5:1 1:G5:1 2:E5:2' },
+      { ch: 'C4 E4 G4', bas: 'C3', bas2: 'G2', m: '0:E5:.5 .5:G5:.5 1:A5:1 2:G5:1 3:E5:1' },
+      { ch: 'A3 C4 E4', bas: 'A2', bas2: 'E3', m: '0:C5:1 1:E5:.5 1.5:G5:.5 2:A5:2' },
+      { ch: 'F3 A3 C4', bas: 'F2', bas2: 'C3', m: '0:A5:1 1:G5:.5 1.5:E5:.5 2:D5:1 3:C5:1' },
+      { ch: 'G3 B3 D4', bas: 'G2', bas2: 'D3', m: '0:D5:1 1:E5:1 2:G5:1 3:D5:1' }] },
+    makara: { bpm: 96, bpb: 4, mel: 'pluk', mv: 0.08, sev: 0.72, mak: 1, b2: 1, bar: [
+      { ch: 'G3 B3 D4', bas: 'G2', bas2: 'D3', m: '0:B4:.5 .5:D5:.5 1:G5:1 2:F#5:.5 2.5:D5:.5 3:B4:1' },
+      { ch: 'C4 E4 G4', bas: 'C3', bas2: 'G2', m: '0:C5:.5 .5:E5:.5 1:G5:1 2:E5:1 3:C5:1' },
+      { ch: 'D4 F#4 A4', bas: 'D3', bas2: 'A2', m: '0:D5:.5 .5:F#5:.5 1:A5:1 2:F#5:1 3:D5:1' },
+      { ch: 'G3 B3 D4', bas: 'G2', bas2: 'D3', m: '0:B4:1 1:D5:1 2:G5:2' },
+      { ch: 'E4 G4 B4', bas: 'E3', bas2: 'B2', m: '0:G5:.5 .5:E5:.5 1:B4:1 2:E5:.5 2.5:G5:.5 3:B5:1' },
+      { ch: 'C4 E4 G4', bas: 'C3', bas2: 'G2', m: '0:C5:1 1:E5:1 2:G5:1 3:E5:1' },
+      { ch: 'D4 F#4 A4', bas: 'D3', bas2: 'A2', m: '0:A4:.5 .5:D5:.5 1:F#5:1 2:A5:1 3:F#5:1' },
+      { ch: 'D4 F#4 A4', bas: 'D3', bas2: 'A2', m: '0:D5:1 1:A4:1 2:D5:2' }] },
+    elek: { bpm: 78, bpb: 4, mel: 'celesta', mv: 0.08, sev: 0.68, kum: 1, bar: [
+      { ch: 'D4 F#4 A4', bas: 'D3', m: '0:A4:1 1:D5:1 2:F#5:1.5 3.5:E5:.5' },
+      { ch: 'G3 B3 D4', bas: 'G2', m: '0:D5:1 1:B4:1 2:G5:2' },
+      { ch: 'A3 C#4 E4', bas: 'A2', m: '0:E5:1 1:A5:1 2:G5:1 3:E5:1' },
+      { ch: 'B3 D4 F#4', bas: 'B2', m: '0:F#5:1.5 1.5:E5:.5 2:D5:2' },
+      { ch: 'G3 B3 D4', bas: 'G2', m: '0:G5:1 1:F#5:1 2:E5:1 3:D5:1' },
+      { ch: 'A3 C#4 E4', bas: 'A2', m: '0:C#5:1 1:E5:1 2:A4:2' }] },
+    buz: { bpm: 72, bpb: 4, mel: 'can', mv: 0.06, sev: 0.7, buzz: 1, bar: [
+      { ch: 'A3 C4 E4', bas: 'A2', m: '0:E5:1.5 1.5:C5:.5 2:A4:2' },
+      { ch: 'F3 A3 C4', bas: 'F2', m: '0:A4:1 1:C5:1 2:F5:2' },
+      { ch: 'C4 E4 G4', bas: 'C3', m: '0:G5:1.5 1.5:E5:.5 2:C5:2' },
+      { ch: 'G3 B3 D4', bas: 'G2', m: '0:D5:1 1:G5:1 2:B4:2' },
+      { ch: 'F3 A3 C4', bas: 'F2', m: '0:C5:1 1:A4:1 2:C5:2' },
+      { ch: 'E3 G#3 B3', bas: 'E2', m: '0:B4:1 1:G#4:1 2:E5:2' }] },
+    tohum: { bpm: 100, bpb: 4, mel: 'marimba', mv: 0.08, sev: 0.66, tohum: 1, b2: 1, bar: [
+      { ch: 'F4 A4 C5', bas: 'F2', bas2: 'C3', m: '0:F5:.5 .5:G5:.5 1:A5:1 2:G5:.5 2.5:F5:.5 3:C5:1' },
+      { ch: 'Bb3 D4 F4', bas: 'Bb2', bas2: 'F3', m: '0:D5:.5 .5:F5:.5 1:A5:1 2:F5:1 3:D5:1' },
+      { ch: 'C4 E4 G4', bas: 'C3', bas2: 'G2', m: '0:E5:.5 .5:G5:.5 1:A5:1 2:G5:1 3:E5:1' },
+      { ch: 'F4 A4 C5', bas: 'F2', bas2: 'C3', m: '0:F5:1 1:A5:1 2:C5:2' },
+      { ch: 'D4 F4 A4', bas: 'D3', bas2: 'A2', m: '0:A5:.5 .5:F5:.5 1:D5:1 2:F5:1 3:A5:1' },
+      { ch: 'Bb3 D4 F4', bas: 'Bb2', bas2: 'F3', m: '0:F5:1 1:D5:1 2:F5:.5 2.5:A5:.5 3:G5:1' },
+      { ch: 'C4 E4 G4', bas: 'C3', bas2: 'G2', m: '0:G5:1 1:E5:1 2:G5:1 3:A5:1' },
+      { ch: 'C4 E4 G4', bas: 'C3', bas2: 'G2', m: '0:G5:1 1:E5:1 2:C5:2' }] },
+    elektrik: { bpm: 112, bpb: 4, mel: 'celesta', mv: 0.07, sev: 0.66, elk: 1, b2: 1, bar: [
+      { ch: 'A3 C#4 E4', bas: 'A2', bas2: 'E3', m: '0:E5:.5 .5:A5:.5 1:A5:1 2:E5:.5 2.5:C#5:.5 3:E5:1' },
+      { ch: 'D4 F#4 A4', bas: 'D3', bas2: 'A2', m: '0:F#5:.5 .5:A5:.5 1:F#5:1 2:D5:1 3:F#5:1' },
+      { ch: 'E4 G#4 B4', bas: 'E3', bas2: 'B2', m: '0:G#5:.5 .5:B5:.5 1:G#5:1 2:E5:1 3:G#5:1' },
+      { ch: 'A3 C#4 E4', bas: 'A2', bas2: 'E3', m: '0:A5:1 1:E5:1 2:C#5:2' },
+      { ch: 'F#3 A3 C#4', bas: 'F#2', bas2: 'C#3', m: '0:C#5:.5 .5:E5:.5 1:A5:1 2:F#5:1 3:E5:1' },
+      { ch: 'D4 F#4 A4', bas: 'D3', bas2: 'A2', m: '0:D5:.5 .5:F#5:.5 1:A5:1 2:F#5:1 3:D5:1' },
+      { ch: 'E4 G#4 B4', bas: 'E3', bas2: 'B2', m: '0:E5:.5 .5:G#5:.5 1:B5:1 2:G#5:1 3:E5:1' },
+      { ch: 'E4 G#4 B4', bas: 'E3', bas2: 'B2', m: '0:B4:1 1:E5:1 2:E5:2' }] },
+    pinar: { bpm: 76, bpb: 4, mel: 'marimba', mv: 0.07, sev: 0.7, pin: 1, bar: [
+      { ch: 'E3 G3 B3', bas: 'E2', m: '0:B4:1.5 1.5:G4:.5 2:E5:2' },
+      { ch: 'C4 E4 G4', bas: 'C3', m: '0:G5:1 1:E5:1 2:C5:2' },
+      { ch: 'G3 B3 D4', bas: 'G2', m: '0:D5:1.5 1.5:B4:.5 2:G5:2' },
+      { ch: 'D4 F#4 A4', bas: 'D3', m: '0:A5:1 1:F#5:1 2:D5:2' },
+      { ch: 'E3 G3 B3', bas: 'E2', m: '0:E5:1 1:G5:1 2:G5:1 3:E5:1' },
+      { ch: 'D4 F#4 A4', bas: 'D3', m: '0:F#5:1.5 1.5:A4:.5 2:B4:2' }] },
+    balon: { bpm: 70, bpb: 4, mel: 'flut', mv: 0.06, sev: 0.62, bln: 1, bar: [
+      { ch: 'D4 F#4 A4', bas: 'D3', m: '0:A4:1 1:D5:1 2:F#5:2' },
+      { ch: 'A3 C#4 E4', bas: 'A2', m: '0:E5:1 1:A5:1 2:E5:2' },
+      { ch: 'B3 D4 F#4', bas: 'B2', m: '0:D5:1 1:F#5:1 2:B5:2' },
+      { ch: 'G3 B3 D4', bas: 'G2', m: '0:B5:1 1:A5:1 2:G5:2' },
+      { ch: 'D4 F#4 A4', bas: 'D3', m: '0:A5:1 1:F#5:1 2:D5:1 3:F#5:1' },
+      { ch: 'A3 C#4 E4', bas: 'A2', m: '0:E5:1 1:C#5:1 2:A4:2' }] },
+    carpisma: { bpm: 108, bpb: 4, mel: 'marimba', mv: 0.08, sev: 0.66, carp: 1, b2: 1, bar: [
+      { ch: 'A3 C4 E4', bas: 'A2', bas2: 'E3', m: '0:A4:.5 .5:C5:.5 1:E5:1 2:E5:.5 2.5:D5:.5 3:C5:1' },
+      { ch: 'D4 F4 A4', bas: 'D3', bas2: 'A2', m: '0:D5:.5 .5:F5:.5 1:A5:1 2:A5:.5 2.5:G5:.5 3:F5:1' },
+      { ch: 'E4 G#4 B4', bas: 'E3', bas2: 'B2', m: '0:E5:.5 .5:G#5:.5 1:B5:1 2:G#5:1 3:E5:1' },
+      { ch: 'A3 C4 E4', bas: 'A2', bas2: 'E3', m: '0:C5:1 1:A4:1 2:E5:2' },
+      { ch: 'C4 E4 G4', bas: 'C3', bas2: 'G2', m: '0:G5:.5 .5:E5:.5 1:C5:1 2:E5:.5 2.5:G5:.5 3:A5:1' },
+      { ch: 'G3 B3 D4', bas: 'G2', bas2: 'D3', m: '0:G5:.5 .5:D5:.5 1:B4:1 2:D5:1 3:G5:1' },
+      { ch: 'F3 A3 C4', bas: 'F2', bas2: 'C3', m: '0:A5:1 1:F5:1 2:C5:1 3:A4:1' },
+      { ch: 'E4 G#4 B4', bas: 'E3', bas2: 'B2', m: '0:B4:1 1:G#4:1 2:E5:2' }] },
+    ay: { bpm: 66, bpb: 4, mel: 'celesta', mv: 0.07, sev: 0.7, ayy: 1, bar: [
+      { ch: 'C4 E4 G4 B4', bas: 'C3', m: '0:G5:2 2:E5:1 3:D5:1' },
+      { ch: 'D4 F#4 A4 C5', bas: 'D3', m: '0:A5:2 2:F#5:2' },
+      { ch: 'E4 G4 B4 D5', bas: 'E3', m: '0:G5:2 2:B4:2' },
+      { ch: 'G3 B3 D4 F#4', bas: 'G2', m: '0:D5:2 2:G5:2' },
+      { ch: 'C4 E4 G4 B4', bas: 'C3', m: '0:E5:2 2:C5:1 3:E5:1' },
+      { ch: 'D4 F#4 A4 C5', bas: 'D3', m: '0:F#5:2 2:A4:2' }] }
   };
   var parcaOl = {};
   function parcaUret(ad) { // bir döngünün olayları (saniye, döngü başına göre) + döngü uzunluğu
@@ -920,7 +1112,7 @@
       if (B.m) notalar(L, B.m, P.mel, P.mv, P.bpm, bpb, b);
       // bas
       if (P.vals) { L.push({ t: T(b, 0), k: 'bas', f: nf(B.bas), d: sn * 2, v: 0.07 }); }
-      else if (P.ritim || P.tren) { L.push({ t: T(b, 0), k: 'bas', f: nf(B.bas), d: sn * 0.9, v: 0.075 }); L.push({ t: T(b, 2), k: 'bas', f: nf(B.bas2 || B.bas), d: sn * 0.9, v: 0.065 }); }
+      else if (P.ritim || P.tren || P.b2) { L.push({ t: T(b, 0), k: 'bas', f: nf(B.bas), d: sn * 0.9, v: 0.075 }); L.push({ t: T(b, 2), k: 'bas', f: nf(B.bas2 || B.bas), d: sn * 0.9, v: 0.065 }); }
       else L.push({ t: T(b, 0), k: 'bas', f: nf(B.bas), d: sn * 2.5, v: 0.07 }), L.push({ t: T(b, 2), k: 'bas', f: nf(B.bas), d: sn * 1.5, v: 0.05 });
       // dolgu
       if (P.ritim) { // oom-pah: 2. ve 4. vuruşta akor
@@ -942,6 +1134,47 @@
         var rd = [0, 2, 1, 3, 2, 3, 1, 2];
         for (var r2 = 0; r2 < 8; r2++) L.push({ t: T(b, r2 * 0.5), k: 'celesta', f: nf(ch[rd[r2]]) * 2, d: sn, v: 0.018 });
         L.push({ t: T(b, 0), k: 'san', f: 3200, d: 0.1, v: 0.014 });
+      } else if (P.orman) { // müzik ormanı: yumuşak davul vuruşu, ahşap tıkı, ksilofon yankısı
+        L.push({ t: T(b, 0), k: 'davul', f: 98, d: sn, v: 0.05 }); L.push({ t: T(b, 2), k: 'davul', f: 123, d: sn, v: 0.036 });
+        for (var o1 = 1; o1 < 4; o1 += 2) { L.push({ t: T(b, o1), k: 'tik', f: 1500, d: 0.04, v: 0.012 }); for (var o2 = 0; o2 < 3; o2++) L.push({ t: T(b, o1 + 0.02 * o2), k: 'marimba', f: nf(ch[o2]), d: sn, v: 0.014 }); }
+        L.push({ t: T(b, 3.5), k: 'ksilo', f: nf(ch[2]) * 2, d: sn, v: 0.02 });
+      } else if (P.mak) { // makara limanı: çark tıkları (her sekizlikte), marimba akor, iplik gibi akan arpej
+        for (var m1 = 0; m1 < 8; m1++) L.push({ t: T(b, m1 * 0.5), k: 'tik', f: m1 % 2 ? 2300 : 1700, d: 0.04, v: m1 % 4 === 0 ? 0.018 : 0.011 });
+        for (var m2 = 1; m2 < 4; m2 += 2) for (var m3 = 0; m3 < 3; m3++) L.push({ t: T(b, m2), k: 'marimba', f: nf(ch[m3]), d: sn, v: 0.016 });
+      } else if (P.kum) { // elek kumsalı: kum gibi hışırtı, uzun akor, yavaş harp arpeji
+        for (var k1 = 0; k1 < 3; k1++) L.push({ t: T(b, 0), k: 'pad', f: nf(ch[k1]), d: sn * 4, v: 0.02 });
+        for (var k3 = 0; k3 < 8; k3++) L.push({ t: T(b, k3 * 0.5), k: 'san', f: 2600, d: 0.08, v: k3 % 2 ? 0.007 : 0.011 });
+        L.push({ t: T(b, 1), k: 'firca', f: 0, d: 0.1, v: 0.016 }); L.push({ t: T(b, 3), k: 'firca', f: 0, d: 0.1, v: 0.016 });
+        var kh = [0, 1, 2, 1]; for (var k4 = 0; k4 < 4; k4++) L.push({ t: T(b, k4 + 0.5), k: 'harp', f: nf(ch[kh[k4]]), d: sn, v: 0.02 });
+      } else if (P.buzz) { // buz köyü: soğuk berrak çan, uzun pad, ara sıra kristal tıngı
+        for (var z1 = 0; z1 < ch.length; z1++) L.push({ t: T(b, 0), k: 'pad', f: nf(ch[z1]), d: sn * 4, v: 0.02 });
+        L.push({ t: T(b, 0.5), k: 'can', f: nf(ch[2]) * 2, d: sn, v: 0.02 }); L.push({ t: T(b, 2.5), k: 'can', f: nf(ch[1]) * 2, d: sn, v: 0.016 });
+        L.push({ t: T(b, 3.5), k: 'san', f: 3000, d: 0.1, v: 0.008 });
+      } else if (P.tohum) { // tohum çiftliği: neşeli, büyüyen; yumuşak çekilmiş tel akoru, adım tıkı
+        for (var h1 = 1; h1 < 4; h1 += 2) for (var h2 = 0; h2 < 3; h2++) L.push({ t: T(b, h1 + 0.03 * h2), k: 'pluk', f: nf(ch[h2]), d: sn, v: 0.017 });
+        for (var h3 = 0; h3 < 4; h3++) L.push({ t: T(b, h3), k: 'tik', f: 1400, d: 0.04, v: 0.011 });
+        L.push({ t: T(b, 3.5), k: 'marimba', f: nf(ch[0]) * 2, d: sn, v: 0.018 });
+      } else if (P.elk) { // ampul kasabası: yumuşak "bip" arpeji (sekizlik) + her vuruşta alçak nabız
+        var ed = [0, 1, 2, 1, 2, 1, 2, 1];
+        for (var e1 = 0; e1 < 8; e1++) L.push({ t: T(b, e1 * 0.5), k: 'bip', f: nf(ch[ed[e1]]) * 2, d: 0.1, v: e1 % 2 ? 0.011 : 0.017 });
+        for (var e2 = 0; e2 < 3; e2++) L.push({ t: T(b, 0), k: 'pad', f: nf(ch[e2]), d: sn * 4, v: 0.015 });
+      } else if (P.pin) { // karga pınarı: damlalar, yuvarlak marimba arpeji, yumuşak pad
+        for (var p1 = 0; p1 < 3; p1++) L.push({ t: T(b, 0), k: 'pad', f: nf(ch[p1]), d: sn * 4, v: 0.016 });
+        for (var p2 = 0; p2 < 4; p2++) L.push({ t: T(b, p2), k: 'marimba', f: nf(ch[[0, 2, 1, 2][p2]]) * 2, d: sn, v: 0.016 });
+        L.push({ t: T(b, 1.5 + (b % 2) * 1), k: 'damla', f: 1050 - 120 * (b % 3), d: 0.2, v: 0.03 });
+      } else if (P.bln) { // balon vadisi: havada süzülen: uzun pad, nefes gibi yükselen hışırtı, ışıltı
+        for (var l1 = 0; l1 < 3; l1++) L.push({ t: T(b, 0), k: 'pad', f: nf(ch[l1]), d: sn * 4, v: 0.022 });
+        L.push({ t: T(b, 0), k: 'firca', f: 0, d: 0.2, v: 0.012 }); L.push({ t: T(b, 2), k: 'harp', f: nf(ch[2]) * 2, d: sn, v: 0.016 });
+        L.push({ t: T(b, 3.5), k: 'san', f: 3000, d: 0.1, v: 0.008 });
+      } else if (P.carp) { // top pisti: ağır "dum" + hafif "tik" toplar, marimba vuruşları
+        L.push({ t: T(b, 0), k: 'davul', f: 82, d: sn, v: 0.055 }); L.push({ t: T(b, 2), k: 'davul', f: 110, d: sn, v: 0.03 });
+        for (var c1 = 0; c1 < 4; c1++) L.push({ t: T(b, c1 + 0.5), k: 'tik', f: 1900 + 200 * (c1 % 2), d: 0.04, v: 0.013 });
+        for (var c2 = 1; c2 < 4; c2 += 2) for (var c3 = 0; c3 < 3; c3++) L.push({ t: T(b, c2), k: 'marimba', f: nf(ch[c3]), d: sn, v: 0.014 });
+      } else if (P.ayy) { // ay istasyonu: yavaş, ağır çekimde süzülen; geniş pad, uzak çan yankısı, yıldız ışıltısı
+        for (var y1 = 0; y1 < ch.length; y1++) L.push({ t: T(b, 0), k: 'pad', f: nf(ch[y1]), d: sn * 4, v: 0.019 });
+        L.push({ t: T(b, 2), k: 'can', f: nf(ch[ch.length - 1]), d: sn, v: 0.02 });
+        L.push({ t: T(b, 1), k: 'celesta', f: nf(ch[2]) * 2, d: sn, v: 0.012 });
+        L.push({ t: T(b, 3.5), k: 'san', f: 3200, d: 0.1, v: b % 2 ? 0.008 : 0.011 });
       } else if (P.arp) { // kristal arpej: sekiz sekizlik
         var ds = [0, 1, 2, 3, 2, 1, 2, 1];
         for (var a = 0; a < 8; a++) L.push({ t: T(b, a * 0.5), k: 'can', f: nf(ch[ds[a]]), d: sn, v: a === 0 ? 0.07 : 0.045 });
@@ -1044,6 +1277,36 @@
     return uz;
   };
 
+  // test düzeneği: OfflineAudioContext'te ölç (hoparlöre çalmaz). tur: 'muzik' (ad, sn) | 'efekt' (ad, guc) | 'nota' (yukseklik, guc, tini)
+  // → Promise {tepe, rms, nan, sn}. Müzikte gerçek zincir (parça düzeyi → muzikBus → alçak geçiren → ana), efektte efektBus → yumuşatıcı → sıkıştırıcı → ana.
+  SES._olc = function (tur, a, b, c) {
+    var OAC = global.OfflineAudioContext || global.webkitOfflineAudioContext; if (!OAC) return Promise.reject('OAC yok');
+    kur();
+    var yedek = { ctx: ctx, ana: ana, efektBus: efektBus, muzikBus: muzikBus, sonCal: sonCal, tc: testCtx, ns: notaSaniye };
+    var sr = 44100, sn = tur === 'muzik' ? (b || 40) : 1.8, oc = new OAC(1, Math.ceil(sr * sn), sr);
+    try {
+      ctx = oc; testCtx = true; sonCal = {}; notaSaniye = 0;
+      ana = oc.createGain(); ana.gain.value = 0.85; ana.connect(oc.destination);
+      if (tur === 'muzik') {
+        var lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3000; lp.Q.value = 0.4; lp.connect(ana);
+        muzikBus = oc.createGain(); muzikBus.gain.value = 1; muzikBus.connect(lp);
+        var g = oc.createGain(); g.gain.value = PARCA[a].sev; g.connect(muzikBus);
+        var P = parcaUret(a);
+        for (var t0 = 0.1; t0 < sn; t0 += P.uz) for (var i = 0; i < P.ol.length; i++) { var e = P.ol[i]; if (t0 + e.t < sn) ENS[e.k](t0 + e.t, e.f, e.d, e.v, g); }
+      } else {
+        var komp = oc.createDynamicsCompressor(); komp.threshold.value = -18; komp.knee.value = 12; komp.ratio.value = 4; komp.attack.value = 0.004; komp.release.value = 0.2;
+        var yumus = oc.createBiquadFilter(); yumus.type = 'lowpass'; yumus.frequency.value = 7000; yumus.Q.value = 0.5;
+        efektBus = oc.createGain(); efektBus.gain.value = 0.9; efektBus.connect(yumus); yumus.connect(komp); komp.connect(ana);
+        if (tur === 'efekt') SES.cal(a, b); else SES.nota(a, b, c);
+      }
+    } finally { ctx = yedek.ctx; ana = yedek.ana; efektBus = yedek.efektBus; muzikBus = yedek.muzikBus; sonCal = yedek.sonCal; testCtx = yedek.tc; notaSaniye = yedek.ns; }
+    return oc.startRendering().then(function (buf) {
+      var d = buf.getChannelData(0), tepe = 0, ss = 0, nan = 0, bas = tur === 'muzik' ? Math.floor(sr * 12) : 0, n = 0;
+      for (var i = 0; i < d.length; i++) { var x = d[i]; if (x !== x || !isFinite(x)) { nan++; continue; } if (i >= bas) { var ax = Math.abs(x); if (ax > tepe) tepe = ax; ss += x * x; n++; } }
+      return { tepe: +tepe.toFixed(4), rms: +Math.sqrt(ss / Math.max(1, n)).toFixed(4), nan: nan, sn: sn };
+    });
+  };
+
   /* ---------------- iOS kilidi ---------------- */
   SES.ac = function () {
     try {
@@ -1095,10 +1358,11 @@
     setTimeout(function () { if ((simdiki || bekleyen) && kalan > 0) susunca(fn, kalan - 1); else { try { fn(); } catch (e) { hata('susunca', e); } } }, 200);
   }
   var finalSon = -1e9;
-  function sonBolum(no) { return no >= 50; } // büyük final: 50. bölüm
+  function toplamBolum() { try { var T = global.OYUN && OYUN.toplam && OYUN.toplam(); return Math.max(100, T || 0); } catch (e) { return 100; } }
+  function sonBolum(no) { return no >= toplamBolum(); } // büyük final: 100. bölüm (50. bölüm yalnız ara kutlama: onu TREN söyler)
   function finalDe() {
     finalSon = Date.now();
-    setTimeout(function () { susunca(function () { setTimeout(function () { SES.konus('final', function () { SES.konus('final_vagon'); }); }, 350); }); }, 400);
+    setTimeout(function () { susunca(function () { setTimeout(function () { SES.konus('final100'); }, 350); }); }, 400);
   }
   try {
     var O = global.OLAY;
@@ -1132,9 +1396,10 @@
       O.on('kazandi', function (v) {
         var no = v && v.no || bolumNo;
         if (sonBolum(no)) { finalDe(); setTimeout(function () { SES.muzik('final'); }, 2500); return; }
+        if (no === 50) return; // ara kutlama: "yeni deniz" cümlesini TREN söyler; övgü araya girmesin
         setTimeout(function () { susunca(function () { setTimeout(function () { SES.ovgu(); }, 300); }); }, 400);
       });
-      O.on('bitti', function () { SES.muzik('final'); if (Date.now() - finalSon > 30000) { finalSon = Date.now(); SES.sus(); SES.konus('final', function () { SES.konus('final_vagon'); }); } });
+      O.on('bitti', function () { SES.muzik('final'); if (Date.now() - finalSon > 30000) { finalSon = Date.now(); SES.sus(); SES.konus('final100'); } });
       O.on('sifirlandi', function () { try { ruzgarSondur(true); pervaneSondur(); arabaSondur(); bantSondur(true); } catch (e) {} });
       O.on('bolumBasladi', function () { try { ruzgarSondur(true); pervaneSondur(); arabaSondur(); bantSondur(true); } catch (e) {} });
       // kazanma çanı + hoppala sesi: olaylardan (motor ayrıca O.ses çağırırsa ARALIK yığılmayı önler)

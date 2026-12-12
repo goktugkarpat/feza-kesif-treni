@@ -8,7 +8,7 @@
   var W0 = MF.W0 || 1600, H0 = MF.H0 || 1000, B = MF.bayrak || {};
   var ADIM = 1000 / 120;          // sabit fizik adımı (ms)
   var VMAX = 40;                  // tünellemeye karşı hız sınırı (adım başına)
-  var TOPLAM = 30;                // en az 30; yüklü (geçerli) ada sayısı × 5 (ardışık sira, her biri ≥5 bölümlü) — bkz. toplamHesapla
+  var TOPLAM = 30;                // en az 30 (100 turunda 20 ada = 100); yüklü (geçerli) ada sayısı × 5 (ardışık sira, her biri ≥5 bölümlü) — bkz. toplamHesapla
   function toplamHesapla() {
     var n = 0;
     try {
@@ -481,7 +481,7 @@
     try { var tt = T(); if (tt && tt.bolumBitti) trSonuc = tt.bolumBitti(bolumNo) || 'bolum'; } catch (e) { hata('TREN.bolumBitti', e); }
     if (kazanilan.indexOf(bolumNo) < 0) { kazanilan.push(bolumNo); MF.yaz('kazanilan', kazanilan); }
     sonKazanilan = bolumNo; sonAdaBitti = adaBitti;
-    try { global.EFEKT && EFEKT.kutla && EFEKT.kutla(); } catch (e) { hata('EFEKT.kutla', e); }
+    try { global.EFEKT && EFEKT.kutla && (bolumNo > 50 ? EFEKT.kutla(undefined, undefined, ada ? ada.id : undefined, bolumNo) : EFEKT.kutla()); } catch (e) { hata('EFEKT.kutla', e); }
     sesCal('kazandi');
     if (bolum && bolum.sesler) konus(bolum.sesler.bitis);
     OLAY.emit('kazandi', { no: bolumNo, adaNo: adaNo, ada: ada ? ada.id : null, adaBitti: adaBitti });
@@ -667,10 +667,10 @@
     if (tur !== 'birak') return;
     if (durum === 'baslik') { haritaya(); return; }
     if (durum === 'bitti') { haritaya(); return; }
-    var cell = Math.min(ew / 7, eh / (Math.ceil(TOPLAM / 5) + 2));
-    for (var r = 0; r < 6; r++) for (var c = 0; c < 5; c++) {
-      var cx = ew / 2 + (c - 2) * cell, cy = eh * 0.16 + r * cell * 1.05;
-      if (Math.hypot(n.x - cx, n.y - cy) < cell * 0.45) { bolumBasla(r * 5 + c + 1); return; }
+    var kol = 10, satir = Math.ceil(TOPLAM / kol), cell = Math.min(ew / (kol + 2), eh / (satir + 2));
+    for (var r = 0; r < satir; r++) for (var c = 0; c < kol; c++) {
+      var cx = ew / 2 + (c - (kol - 1) / 2) * cell, cy = eh * 0.16 + r * cell * 1.05;
+      if (r * kol + c < TOPLAM && Math.hypot(n.x - cx, n.y - cy) < cell * 0.45) { bolumBasla(r * kol + c + 1); return; }
     }
   }
   function dokunOlay(tur, e) {
@@ -731,10 +731,11 @@
     c.fillStyle = g; c.fillRect(0, 0, ew, eh);
     c.textAlign = 'center'; c.fillStyle = '#3b2312'; c.font = 'bold ' + Math.round(eh * 0.07) + 'px sans-serif';
     if (durum === 'baslik' || durum === 'bitti') { c.fillText("FEZA'NIN KEŞİF TRENİ", ew / 2, eh * 0.45); return; }
-    var cell = Math.min(ew / 7, eh / 8);
+    var kol = 10, satir = Math.ceil(TOPLAM / kol), cell = Math.min(ew / (kol + 2), eh / (satir + 2));
     c.font = 'bold ' + Math.round(cell * 0.35) + 'px sans-serif';
-    for (var r = 0; r < Math.ceil(TOPLAM / 5); r++) for (var cc = 0; cc < 5; cc++) {
-      var no = r * 5 + cc + 1, cx = ew / 2 + (cc - 2) * cell, cy = eh * 0.16 + r * cell * 1.05;
+    for (var r = 0; r < satir; r++) for (var cc = 0; cc < kol; cc++) {
+      var no = r * kol + cc + 1, cx = ew / 2 + (cc - (kol - 1) / 2) * cell, cy = eh * 0.16 + r * cell * 1.05;
+      if (no > TOPLAM) break;
       c.fillStyle = kazanilan.indexOf(no) >= 0 ? '#ffd35a' : '#fff'; c.beginPath(); c.arc(cx, cy, cell * 0.4, 0, 7); c.fill();
       c.fillStyle = '#3b2312'; c.fillText(String(no), cx, cy + cell * 0.12);
     }

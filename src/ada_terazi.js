@@ -1114,7 +1114,11 @@
       if (tur === 'bas' && !O.tutulan && balDokun(d, x, y, O)) return;
       if (tur === 'bas' && !O.tutulan && !bul(d, x, y)) surpriz(d, x, y, O);
       dokunGenel(d, tur, x, y, O);
-      if (held && d.esya.indexOf(held) >= 0) { d.snap = held; O.ses && O.ses('yapis', 0.6); }
+      if (held && d.esya.indexOf(held) >= 0) {
+        var sd = destekBul(d, held);
+        if (sd && held.position.y > sd.top - held.tzY - 0.5) { O.M.Body.setPosition(held, { x: held.position.x, y: sd.top - held.tzY - 0.5 }); O.M.Body.setVelocity(held, { x: 0, y: 0 }); }
+        d.snap = held; O.ses && O.ses('yapis', 0.6);
+      }
     }); },
     tepsidenAl: function (d, tip, x, y, O) { if (!d) return; guv('tepsidenAl', function () {
       if (d.kind === 3) {

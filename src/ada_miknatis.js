@@ -962,7 +962,7 @@
   var KAPI_Y = 580, KAPI_H = 300, KAPI_YOL = 280;
   KUR[5] = function (st, O) {
     st.kapilar = [{ x: 900, kutup: 'kirmizi', top: KAPI_Y, v: 0, kilit: false, kT: 0, etki: 0, tur: 0 }];
-    st.mx = st.hx = 230; st.my = st.hy = 340; st.fl = 0; st.fa = 0; st.sur = null; st.kostX = 570; st.itT = 0; st.yuruT = 0;
+    st.mx = st.hx = 370; st.my = st.hy = 340; st.fl = 0; st.fa = 0; st.sur = null; st.kostX = 570; st.itT = 0; st.yuruT = 0;
     st.maxTasi = 0;
   };
   GUN[5] = function (st, O, dt) {
@@ -1219,7 +1219,7 @@
     { adNo: 2, ad: 'Yığın', sesler: { giris: 'miknatis2_giris', ogret: 'miknatis2_ogret', ipucu: 'miknatis2_ipucu', bitis: 'miknatis2_bitis' }, yerGoster: true, ipucuSonra: 1 },
     { adNo: 3, ad: 'Araba', sesler: { giris: 'miknatis3_giris', ogret: 'miknatis3_ogret', ipucu: 'miknatis3_ipucu', bitis: 'miknatis3_bitis' }, yerGoster: false, ipucuSonra: 2 },
     { adNo: 4, ad: 'Kum', sesler: { giris: 'miknatis4_giris', ogret: 'miknatis4_ogret', ipucu: 'miknatis4_ipucu', bitis: 'miknatis4_bitis' }, yerGoster: false, ipucuSonra: 2 },
-    { adNo: 5, ad: 'Kapı', sesler: { giris: 'miknatis5_giris', ogret: 'miknatis5_ogret', ipucu: 'miknatis5_ipucu', bitis: 'miknatis5_bitis' }, yerGoster: false, ipucuSonra: 2 }];
+    { adNo: 5, ad: 'Kapı', sesler: { giris: 'miknatis5_giris', ogret: 'miknatis5_ogret', ipucu: 'miknatis5_ipucu', bitis: 'miknatis5_bitis' }, yerGoster: false, ipucuSonra: 2, dikeyOdak: { x0: 150, x1: 1600 } }];
 
   var ADA = {
     id: 'miknatis', sira: 3, ad: 'Mıknatıs Madeni', renk: '#8b5bbf',
