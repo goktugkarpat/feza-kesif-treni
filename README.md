@@ -127,6 +127,7 @@ Ayrıntı için `SPEC.md` ve `CLAUDE.md`. Dosya eklenince/değişince `sw.js` i�
 
 ## Yapım
 
-Bu oyun, Feza'nın babası **Göktuğ Karpat** (@goktugkarpat) ile yapay zekâ yardımcısı **Claude Code** (Anthropic) birlikte çalışarak yapılmıştır.
+Bu oyun, Feza'nın babası **Göktuğ Karpat** (@goktugkarpat) ile yapay zekâ yardımcıları **Claude Code** (Anthropic) ve **Codex** (OpenAI) birlikte çalışarak yapılmıştır.
 Fikir ve kararlar ailenindir. Fizik için [Matter.js](https://brm.io/matter-js/) (MIT lisansı) kullanılır.
+GitHub'daki kayıtlarda bu yardımcılar ortak yazar olarak görünür: [Claude](https://github.com/claude) ve [Codex](https://github.com/codex).
 Oyun yalnızca Feza için, kâr amacı olmadan yapılmış bir aile projesidir.
